@@ -15,6 +15,9 @@ trait SetupWizard
 	 */
 	public function wpgmap_setup_wizard()
 	{
+		if (!current_user_can('manage_options')) {
+			wp_die(esc_html__('You do not have permission to access this page.', 'gmap-embed'));
+		}
 		require WGM_PLUGIN_PATH . 'admin/includes/wpgmap_setup_wizard.php';
 	}
 
@@ -27,7 +30,7 @@ trait SetupWizard
 	{
 		check_ajax_referer('wpgmapembed_save_setup_wizard', 'nonce');
 
-		if (!current_user_can($this->capability)) {
+		if (!current_user_can('manage_options')) {
 			echo wp_json_encode(['responseCode' => 403, 'message' => esc_html__('Unauthorized access.', 'gmap-embed')]);
 			die();
 		}

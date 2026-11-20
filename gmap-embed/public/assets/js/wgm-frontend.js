@@ -196,6 +196,7 @@
             disableDoubleClickZoom:
               data.options.disable_mouse_double_click_zooming === "Y",
           };
+
           if (data.options.zoom_control_pos && google.maps.ControlPosition[data.options.zoom_control_pos]) {
             mapOptions.zoomControlOptions = {
               position: google.maps.ControlPosition[data.options.zoom_control_pos],

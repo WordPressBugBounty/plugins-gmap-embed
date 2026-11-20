@@ -26,7 +26,7 @@ trait ImportExport
 		// Nonce validation
 		check_admin_referer('wgm_export_nonce', '_wgm_export_nonce');
 
-		if (!current_user_can($this->capability)) {
+		if (!current_user_can('manage_options')) {
 			wp_die(esc_html__('You do not have permission to export data.', 'gmap-embed'));
 		}
 
@@ -229,7 +229,7 @@ trait ImportExport
 			$redirect_with_error('invalid_nonce', 'Invalid import request.');
 		}
 
-		if (!current_user_can($this->capability)) {
+		if (!current_user_can('manage_options')) {
 			$redirect_with_error('no_permission', 'You do not have permission to import data.');
 		}
 
@@ -345,41 +345,77 @@ trait ImportExport
 			// 1. Import Categories
 			$created_cats = 0;
 			$matched_cats = 0;
-			if (!empty($categories)) {
+			$temp_parent_map = []; // new_id => old_parent_id
+			if (!empty($categories) && is_array($categories)) {
 				foreach ($categories as $cat) {
+					if (!is_array($cat)) {
+						continue;
+					}
 					$old_id = isset($cat['id']) ? intval($cat['id']) : 0;
-					// remove id to auto-increment, remove dates to use current
-					unset($cat['id'], $cat['created_at'], $cat['updated_at']);
-					
-					// Sanitize
-					$cat['name'] = sanitize_text_field($cat['name']);
-					$cat['icon'] = sanitize_text_field($cat['icon']);
-					
+					$old_parent_id = isset($cat['parent_id']) ? intval($cat['parent_id']) : 0;
+					$cat_name = isset($cat['name']) ? sanitize_text_field($cat['name']) : '';
+
+					if (empty($cat_name)) {
+						continue;
+					}
+
 					// Check for existing category by name
-					$lower_name = strtolower($cat['name']);
+					$lower_name = strtolower($cat_name);
 					if (isset($cat_name_to_id[$lower_name])) {
-						if ($old_id) $cat_id_map[$old_id] = $cat_name_to_id[$lower_name];
+						if ($old_id) {
+							$cat_id_map[$old_id] = $cat_name_to_id[$lower_name];
+						}
 						$matched_cats++;
 						continue;
 					}
 
-					// Parent ID logic is tricky if IDs change. 
-					// Simplified: Reset parent to 0 for now to avoid broken trees, or try to map if parent imported first.
-					// Ideally we should do a second pass potential parents, but for now lets default 0 if mapping not found.
-					$cat['parent_id'] = 0; 
-
 					if (!$dry_run) {
+						// Strictly whitelisted schema columns to prevent SQL injection via crafted JSON object keys
+						$insert_cat = [
+							'name'       => $cat_name,
+							'icon'       => isset($cat['icon']) ? sanitize_text_field($cat['icon']) : '',
+							'parent_id'  => 0, // Set to 0 initially, resolved in Pass 2
+							'created_at' => current_time('mysql'),
+							'updated_at' => current_time('mysql'),
+						];
+
 						// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-						$wpdb->insert($categories_table, $cat);
+						$wpdb->insert(
+							$categories_table,
+							$insert_cat,
+							['%s', '%s', '%d', '%s', '%s']
+						);
 						$new_id = $wpdb->insert_id;
-						if ($old_id) $cat_id_map[$old_id] = $new_id;
+						if ($old_id) {
+							$cat_id_map[$old_id] = $new_id;
+						}
 						// Add to local cache to prevent duplicates in same file
-						$cat_name_to_id[strtolower($cat['name'])] = $new_id;
+						$cat_name_to_id[$lower_name] = $new_id;
+
+						// Store parent ref for Pass 2 if it exists
+						if ($old_parent_id) {
+							$temp_parent_map[$new_id] = $old_parent_id;
+						}
 					}
 					$created_cats++;
 				}
-				
-				// Fix parents if possible (if we had improved logic we'd do a second pass update here using $cat_id_map)
+
+				// Pass 2: Update Parents
+				if (!$dry_run && !empty($temp_parent_map)) {
+					foreach ($temp_parent_map as $child_new_id => $old_parent_id) {
+						if (isset($cat_id_map[$old_parent_id])) {
+							$new_parent_id = $cat_id_map[$old_parent_id];
+							// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+							$wpdb->update(
+								$categories_table,
+								['parent_id' => $new_parent_id],
+								['id' => $child_new_id],
+								['%d'],
+								['%d']
+							);
+						}
+					}
+				}
 			}
 
 			// 2. Import Maps
@@ -456,7 +492,11 @@ trait ImportExport
 
 				if (!$dry_run) {
 					// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-					$wpdb->insert($markers_table, $insert);
+					$wpdb->insert(
+						$markers_table,
+						$insert,
+						array('%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%d', '%d')
+					);
 				}
 				$inserted_markers++;
 			}
@@ -552,7 +592,11 @@ trait ImportExport
 						];
 						
 						// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-						$wpdb->insert($categories_table, $insert);
+						$wpdb->insert(
+							$categories_table,
+							$insert,
+							['%s', '%s', '%d', '%s', '%s']
+						);
 						$new_id = $wpdb->insert_id;
 						
 						if ($old_id) {
@@ -631,20 +675,24 @@ trait ImportExport
 
 					if (!$dry_run && $target) {
 						// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-					$wpdb->insert($markers_table, array(
-							'map_id' => $target,
-							'marker_name' => isset($item['marker_name']) ? sanitize_text_field($item['marker_name']) : '',
-							'lat_lng' => isset($item['lat_lng']) ? sanitize_text_field($item['lat_lng']) : '',
-							'address' => isset($item['address']) ? sanitize_text_field($item['address']) : '',
-							'category_id' => $cat_id,
-							'icon' => isset($item['icon']) ? sanitize_text_field($item['icon']) : '',
-							'animation' => isset($item['animation']) ? sanitize_text_field($item['animation']) : '',
-							'have_marker_link' => isset($item['have_marker_link']) ? sanitize_text_field($item['have_marker_link']) : '0',
-							'marker_link' => isset($item['marker_link']) ? sanitize_text_field($item['marker_link']) : '',
-							'marker_link_new_tab' => isset($item['marker_link_new_tab']) ? intval($item['marker_link_new_tab']) : 0,
-							'show_desc_by_default' => isset($item['show_desc_by_default']) ? intval($item['show_desc_by_default']) : 0,
-							'marker_desc' => isset($item['marker_desc']) ? $sanitize_meta('marker_desc', $item['marker_desc']) : ''
-						));
+						$wpdb->insert(
+							$markers_table,
+							array(
+								'map_id' => $target,
+								'marker_name' => isset($item['marker_name']) ? sanitize_text_field($item['marker_name']) : '',
+								'lat_lng' => isset($item['lat_lng']) ? sanitize_text_field($item['lat_lng']) : '',
+								'address' => isset($item['address']) ? sanitize_text_field($item['address']) : '',
+								'category_id' => $cat_id,
+								'icon' => isset($item['icon']) ? sanitize_text_field($item['icon']) : '',
+								'animation' => isset($item['animation']) ? sanitize_text_field($item['animation']) : '',
+								'have_marker_link' => isset($item['have_marker_link']) ? sanitize_text_field($item['have_marker_link']) : '0',
+								'marker_link' => isset($item['marker_link']) ? sanitize_text_field($item['marker_link']) : '',
+								'marker_link_new_tab' => isset($item['marker_link_new_tab']) ? intval($item['marker_link_new_tab']) : 0,
+								'show_desc_by_default' => isset($item['show_desc_by_default']) ? intval($item['show_desc_by_default']) : 0,
+								'marker_desc' => isset($item['marker_desc']) ? $sanitize_meta('marker_desc', $item['marker_desc']) : ''
+							),
+							array('%d', '%s', '%s', '%s', '%d', '%s', '%s', '%s', '%s', '%d', '%d', '%s')
+						);
 					}
 					$inserted++;
 				}
@@ -674,7 +722,7 @@ trait ImportExport
 			wp_send_json_error(['message' => __('Invalid security nonce. Please reload the page.', 'gmap-embed')]);
 		}
 
-		if (!current_user_can($this->capability)) {
+		if (!current_user_can('manage_options')) {
 			wp_send_json_error(['message' => __('You do not have permission to preview imports.', 'gmap-embed')]);
 		}
 

@@ -279,6 +279,7 @@
     }
     return wgm_gmap_settings;
   }
+
   /**
    * Resolve and apply map control options and custom positions in Admin Map Preview
    */
@@ -581,6 +582,7 @@
     );
 
     state.map = new google.maps.Map(mapDiv, gmapSettings);
+
     // Apply Admin Map Controls & Custom Positions
     wgm_applyAdminControlOptions(state.map);
 
@@ -921,8 +923,8 @@
     $(document.body).on("change", "#wgm-map-controls-container select", function () {
       if (state.map) {
         wgm_applyAdminControlOptions(state.map);
-        }
-      });
+      }
+    });
 
     /**
      * Rendering tab contents

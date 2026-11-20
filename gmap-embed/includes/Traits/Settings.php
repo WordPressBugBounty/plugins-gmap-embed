@@ -478,7 +478,7 @@ trait Settings
 	{
 		check_admin_referer('wgm_settings_api_key_update', '_wp_nonce');
 
-		if (!current_user_can($this->capability)) {
+		if (!current_user_can('manage_options')) {
 			wp_die(esc_html__('You do not have permission to update settings.', 'gmap-embed'));
 		}
 
@@ -500,7 +500,7 @@ trait Settings
 	{
 		check_admin_referer('wgm_settings_lc_key_update', '_wp_nonce');
 
-		if (!current_user_can($this->capability)) {
+		if (!current_user_can('manage_options')) {
 			wp_die(esc_html__('You do not have permission to update settings.', 'gmap-embed'));
 		}
 

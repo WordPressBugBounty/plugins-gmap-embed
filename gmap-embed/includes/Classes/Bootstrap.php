@@ -116,8 +116,9 @@ class Bootstrap
 		add_action('admin_init', function () {
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$page = isset($_GET['page']) ? sanitize_text_field(wp_unslash($_GET['page'])) : '';
-			if (!empty($page) && (strpos($page, 'wpgmapembed') !== false || $page === 'gmap-embed')) {
-				if (!current_user_can($this->capability)) {
+			if (!empty($page) && (strpos($page, 'wpgmapembed') !== false || $page === 'gmap-embed' || $page === 'wgm_setup_wizard')) {
+				$required_cap = ($page === 'wpgmapembed-settings' || $page === 'wgm_setup_wizard') ? 'manage_options' : $this->capability;
+				if (!current_user_can($required_cap)) {
 					// Escape output for XSS protection
 					wp_die(esc_html__('You do not have sufficient permissions to access this page.', 'gmap-embed'));
 				}
@@ -179,7 +180,7 @@ class Bootstrap
 
 		// Preview import (AJAX) - returns a small sample preview of uploaded content
 		add_action('wp_ajax_wgm_import_preview', function () {
-			if (!current_user_can($this->capability)) {
+			if (!current_user_can('manage_options')) {
 				wp_send_json_error(['message' => esc_html__('Unauthorized', 'gmap-embed')], 403);
 			}
 			// delegate to class method for easier testing

@@ -4,8 +4,8 @@ Donate link: https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_i
 Tags: Google Maps, map, Maps, map markers, store locator
 Requires at least: 5.0.0
 Tested up to: 7.1
-Version: 1.9.9
-Stable tag: 1.9.9
+Version: 2.0.0
+Stable tag: 2.0.0
 Requires PHP: 5.3
 Text Domain: gmap-embed
 License: GPLv2 or later
@@ -155,6 +155,10 @@ Learn more about how [Appsero collects and uses this data](https://appsero.com/p
 13. **General Settings**: Plugin-wide configuration options.
 
 == Changelog ==
+
+= 2.0.0 =
+* Security enhancement.
+
 = 1.9.9 =
 * **Fix:** Street View Pegman control not displaying on frontend map preview fixed.
 * **Feature:** Added live preview for map controls and custom positions in Admin Map Editor.

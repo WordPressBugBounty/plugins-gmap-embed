@@ -102,7 +102,7 @@ trait Menu
 			'wpgmapembed',
 			esc_html__('Quick Setup', 'gmap-embed'),
 			esc_html__('Quick Setup', 'gmap-embed'),
-			$this->capability,
+			'manage_options',
 			'wgm_setup_wizard',
 			array(
 				$this,
@@ -129,7 +129,7 @@ trait Menu
 			'wpgmapembed',
 			esc_html__('Settings', 'gmap-embed'),
 			esc_html__('Settings', 'gmap-embed'),
-			$this->capability,
+			'manage_options',
 			'wpgmapembed-settings',
 			array(
 				$this,
@@ -250,6 +250,9 @@ trait Menu
 
 	public function wgm_settings()
 	{
+		if (!current_user_can('manage_options')) {
+			wp_die(esc_html__('You do not have permission to access this page.', 'gmap-embed'));
+		}
 		require WGM_PLUGIN_PATH . 'admin/includes/wpgmap_settings.php';
 	}
 

@@ -39,11 +39,13 @@ $gmap_embed_admin_api_base_url = esc_url('https://wpgooglemap.com');
 	<!--Settings Tabs-->
 	<div class="wgm-settings-menu">
 		<ul>
-			<li class="active" data-tab="wgm_general_settings"><a href="#wgm_general_settings">General Settings</a></li>
-			<li data-tab="wgm_advanced_settings"><a href="#wgm_advanced_settings">Advanced Settings</a></li>
-			<li data-tab="wgm_export_settings"><a href="#wgm_export_settings">Export</a></li>
-			<li data-tab="wgm_import_settings"><a href="#wgm_import_settings">Import</a></li>
-			<li data-tab="wgm_marker_settings"><a href="#wgm_marker_settings">Marker Settings</a></li>
+			<li class="active" data-tab="wgm_general_settings"><a href="#wgm_general_settings"><?php esc_html_e('General Settings', 'gmap-embed'); ?></a></li>
+			<li data-tab="wgm_advanced_settings"><a href="#wgm_advanced_settings"><?php esc_html_e('Advanced Settings', 'gmap-embed'); ?></a></li>
+			<li data-tab="wgm_marker_settings"><a href="#wgm_marker_settings"><?php esc_html_e('Marker Settings', 'gmap-embed'); ?></a></li>
+			<?php if (current_user_can('manage_options')) : ?>
+			<li data-tab="wgm_export_settings"><a href="#wgm_export_settings"><?php esc_html_e('Export', 'gmap-embed'); ?></a></li>
+			<li data-tab="wgm_import_settings"><a href="#wgm_import_settings"><?php esc_html_e('Import', 'gmap-embed'); ?></a></li>
+			<?php endif; ?>
 		</ul>
 	</div>
 	<div id="gmap_container_inner" style="margin-top: 0;border-top: none;">
@@ -168,6 +170,7 @@ $gmap_embed_admin_api_base_url = esc_url('https://wpgooglemap.com');
 			</form>
 		</div>
 
+		<?php if (current_user_can('manage_options')) : ?>
 		<div class="wgm_settings_tabs" id="wgm_export_settings" style="display: none; padding: 20px 25px 25px 25px; position: relative;">
 			<?php if (!_wgm_is_premium()) : ?>
 				<!-- Pro Upgrade Banner for Export -->
@@ -487,5 +490,6 @@ $gmap_embed_admin_api_base_url = esc_url('https://wpgooglemap.com');
 			<?php endif; ?>
 
 		</div>
+		<?php endif; ?>
 	</div>
 </div>

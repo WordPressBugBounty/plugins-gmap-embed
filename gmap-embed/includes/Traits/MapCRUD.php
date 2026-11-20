@@ -657,6 +657,8 @@ trait MapCRUD
 				$marker['updated_by'] = get_current_user_id();
 
 				$new_marker_data = wp_parse_args($marker, $marker_defaults);
+				// Intersect with known marker default keys to guarantee no unexpected or injected columns can reach $wpdb->insert
+				$new_marker_data = array_intersect_key($new_marker_data, $marker_defaults);
 				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
 				$wpdb->insert("{$wpdb->prefix}wgm_markers", $new_marker_data);
 			}
