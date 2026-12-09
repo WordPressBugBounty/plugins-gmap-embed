@@ -3,9 +3,9 @@ Contributors: milonfci
 Donate link: https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=ZBERRKARGNEYA
 Tags: Google Maps, map, Maps, map markers, store locator
 Requires at least: 5.0.0
-Tested up to: 7.1
-Version: 2.0.0
-Stable tag: 2.0.0
+Tested up to: 7.2
+Version: 2.0.1
+Stable tag: 2.0.1
 Requires PHP: 5.3
 Text Domain: gmap-embed
 License: GPLv2 or later
@@ -155,6 +155,8 @@ Learn more about how [Appsero collects and uses this data](https://appsero.com/p
 13. **General Settings**: Plugin-wide configuration options.
 
 == Changelog ==
+= 2.0.1 =
+* Tested upto wp 7.2
 
 = 2.0.0 =
 * Security enhancement.
