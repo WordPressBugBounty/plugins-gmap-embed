@@ -53,7 +53,7 @@ class Migration
 			if (is_string($marker_icon_raw) && strlen(trim($marker_icon_raw)) > 0) {
 				$marker_icon = esc_url_raw($marker_icon_raw);
 			} else {
-				$marker_icon = esc_url_raw('https://maps.gstatic.com/mapfiles/api-3/images/spotlight-poi2.png');
+				$marker_icon = esc_url_raw(WGM_PLUGIN_URL . 'admin/assets/images/markers/default.png');
 			}
 			$map_marker_data = array(
 				'map_id' => $map_id,

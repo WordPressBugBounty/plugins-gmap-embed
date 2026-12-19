@@ -26,7 +26,7 @@ trait MediaButtons
 		// append the icon
 		$context = "<a class='button  thickbox' title='" . esc_attr($title) . "'
     href='#TB_inline?width=700&height=450&inlineId=" . esc_attr($container_id) . "'>
-    " . '<span class="wp-media-buttons-icon" style="background: url(' . esc_url($img) . ') no-repeat; background-position: left bottom;"></span>' . 'WP Google Map</a>';
+    " . '<span class="wp-media-buttons-icon" style="background: url(' . esc_url($img) . ') no-repeat; background-position: left bottom;"></span>' . esc_html__('Easy Map Builder', 'gmap-embed') . '</a>';
 
 		$allowed_html = [
 			'a' => [

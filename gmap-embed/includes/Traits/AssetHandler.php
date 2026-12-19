@@ -102,6 +102,7 @@ trait AssetHandler
 				'wgm_delete_category' => wp_create_nonce('wgm_delete_category'),
 				'wgm_get_categories' => wp_create_nonce('wgm_get_categories'),
 				'wgm_get_category_data' => wp_create_nonce('wgm_get_category_data'),
+				'wgm_test_tile_key' => wp_create_nonce('wgm_test_tile_key'),
 			],
 			// Import related localized strings
 			'import_messages' => array(
@@ -155,6 +156,10 @@ trait AssetHandler
 					'map_id'     => intval($map_id),
 					'map_zoom'   => $wgm_map_zoom ? intval($wgm_map_zoom) : 10,
 					'map_type'   => $wgm_map_type ? esc_html($wgm_map_type) : 'ROADMAP',
+					'map_engine' => esc_html(get_post_meta($map_id, 'wpgmap_map_engine', true) ?: 'inherit'),
+					'stadia_style' => esc_html(get_post_meta($map_id, 'wpgmap_stadia_style', true) ?: ''),
+					'maptiler_style' => esc_html(get_post_meta($map_id, 'wpgmap_maptiler_style', true) ?: ''),
+					'locationiq_style' => esc_html(get_post_meta($map_id, 'wpgmap_locationiq_style', true) ?: ''),
 					'theme_json' => ($wgm_admin_single_map && isset($wgm_admin_single_map->wgm_theme_json)) ? wp_kses_data($wgm_admin_single_map->wgm_theme_json) : '',
 				];
 				
@@ -211,6 +216,17 @@ trait AssetHandler
 			];
 		}
 
+		// Multi-Engine Configuration
+		$wgm_localized['stadia_key'] = (string) $this->config->get('_wgm_stadia_api_key', '');
+		$wgm_localized['stadia_style'] = (string) $this->config->get('_wgm_stadia_style', 'alidade_smooth');
+		$wgm_localized['maptiler_key'] = (string) $this->config->get('_wgm_maptiler_api_key', '');
+		$wgm_localized['maptiler_style'] = (string) $this->config->get('_wgm_maptiler_style', 'streets-v2');
+		$wgm_localized['locationiq_key'] = (string) $this->config->get('_wgm_locationiq_api_key', '');
+		$wgm_localized['locationiq_style'] = (string) $this->config->get('_wgm_locationiq_style', 'streets');
+		$wgm_localized['azure_key'] = (string) $this->config->get('_wgm_azure_subscription_key', '');
+		$wgm_localized['azure_style'] = (string) $this->config->get('_wgm_azure_style', 'road');
+		$wgm_localized['engine_config'] = \WGMSRM\Engines\EngineManager::instance($this->config)->getLocalizedConfig();
+
 		return $wgm_localized;
 	}
 
@@ -248,6 +264,9 @@ trait AssetHandler
 	 */
 	private function registerCommonScripts()
 	{
+		// Register all map engine and provider assets
+		\WGMSRM\Engines\EngineManager::instance($this->config)->registerAllAssets();
+
 		$srm_gmap_lng = $this->config->get('srm_gmap_lng', 'en');
 		$srm_gmap_region = $this->config->get('srm_gmap_region', 'US');
 		//phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion,WordPress.WP.EnqueuedResourceParameters.NotInFooter
@@ -264,6 +283,14 @@ trait AssetHandler
 		// Swiper
 		wp_register_style('wgm-swiper-css', WGM_PLUGIN_URL . 'admin/assets/third-party/swiper/css/swiper-bundle.min.css', array(), '11.0.5');
 		wp_register_script('wgm-swiper-js', WGM_PLUGIN_URL . 'admin/assets/third-party/swiper/js/swiper-bundle.min.js', array(), '11.0.5', true);
+
+		// Select2
+		wp_register_style('wgm-select2-css', WGM_PLUGIN_URL . 'admin/assets/third-party/select2/css/select2.min.css', array(), '4.1.0-rc.0');
+		wp_register_script('wgm-select2-js', WGM_PLUGIN_URL . 'admin/assets/third-party/select2/js/select2.min.js', array('jquery'), '4.1.0-rc.0', true);
+
+		// Frontend Shared Styles
+		wp_register_style('wgm-design-system-css', WGM_PLUGIN_URL . 'admin/assets/css/wgm-design-system.css', array(), filemtime(WGM_PLUGIN_PATH . 'admin/assets/css/wgm-design-system.css'));
+		wp_register_style('wp-gmap-front-custom-style-css', WGM_PLUGIN_URL . 'public/assets/css/front_custom_style.css', array('wgm-design-system-css'), filemtime(WGM_PLUGIN_PATH . 'public/assets/css/front_custom_style.css'));
 	}
 
 	/**
@@ -296,52 +323,69 @@ trait AssetHandler
 	 */
 	public function register_frontend_scripts()
 	{
+		// Clean core dependencies: Engine-agnostic, decoupled from global active engine
+		$deps = array('jquery', 'wgm-engine-interface', 'wgm-engine-factory');
+
 		wp_register_script(
 			'wp-gmap-embed-front-js',
 			WGM_PLUGIN_URL . 'public/assets/js/wgm-frontend.js',
-			array('jquery', 'wp-gmap-api'),
+			$deps,
 			filemtime(WGM_PLUGIN_PATH . 'public/assets/js/wgm-frontend.js'),
 			true
 		);
 	}
 
 	public function wgm_enqueue_front_assets() {
-		wp_enqueue_style('wgm-design-system-css', WGM_PLUGIN_URL . 'admin/assets/css/wgm-design-system.css', array(), filemtime(WGM_PLUGIN_PATH . 'admin/assets/css/wgm-design-system.css'));
-		wp_enqueue_style('wp-gmap-front-custom-style-css', WGM_PLUGIN_URL . 'public/assets/css/front_custom_style.css', array('wgm-design-system-css'), filemtime(WGM_PLUGIN_PATH . 'public/assets/css/front_custom_style.css'));
+		wp_enqueue_style('wgm-design-system-css');
+		wp_enqueue_style('wp-gmap-front-custom-style-css');
 		$custom_css_styles = esc_textarea(get_option('wpgmap_s_custom_css'));
-		if (strlen($custom_css_styles) !== 0) {
-			wp_add_inline_style('wp-gmap-front-custom-style-css', "$custom_css_styles");
+		if (!empty($custom_css_styles)) {
+			wp_add_inline_style('wp-gmap-front-custom-style-css', $custom_css_styles);
 		}
 	}
 
 	/**
-	 * To enqueue CSS & JS for frontend
+	 * To register CSS & JS for frontend (enqueues only if configured to 'always')
 	 */
 	public function gmap_front_enqueue_scripts()
 	{
-		// Register common scripts (includes: google maps api)
+		// Enqueue core jQuery in head so inline templates have synchronous access
+		wp_enqueue_script('jquery');
+
+		// Register common scripts (includes: google maps api & engines)
 		$this->registerCommonScripts();
 
-		// Based on user defined condition, enqueue Google Map API script
-		if (in_array($this->config->get('_wgm_load_map_api_condition', 'always'), array('where-required', 'always', 'only-front-end'))) {
-			wp_enqueue_script('wp-gmap-api');
+		// Ensure frontend script is registered with clean core dependencies
+		$this->register_frontend_scripts();
+
+		// Localize multi-engine configuration for frontend
+		$engine_manager = \WGMSRM\Engines\EngineManager::instance($this->config);
+		$frontend_localized = [
+			'engine_config' => $engine_manager->getLocalizedConfig(),
+			'plugin_url'    => WGM_PLUGIN_URL,
+			'ajaxurl'       => admin_url('admin-ajax.php'),
+			'nonce'         => wp_create_nonce('wgm_ajax_req'),
+		];
+		wp_localize_script('wgm-engine-factory', 'wgm_l', $frontend_localized);
+		wp_localize_script('wp-gmap-embed-front-js', 'wgm_l', $frontend_localized);
+
+		// If user explicitly configured "always", enqueue globally as an opt-in fallback
+		// (e.g. for dynamic AJAX page transition themes or custom SPA setups)
+		if ($this->config->get('_wgm_load_map_api_condition', 'where-required') === 'always') {
+			$engine_manager->enqueueActiveAssets('frontend');
+			$needs_google = (
+				$engine_manager->getActiveEngine()->getId() === 'google_maps' ||
+				$engine_manager->getActiveGeocoder()->getId() === 'google' ||
+				$engine_manager->getActiveDirections()->getId() === 'google'
+			);
+			if ($needs_google) {
+				wp_enqueue_script('wp-gmap-api');
+			}
+			wp_enqueue_script('wp-gmap-embed-front-js');
+			wp_enqueue_style('wgm-select2-css');
+			wp_enqueue_script('wgm-select2-js');
+			$this->wgm_enqueue_front_assets();
 		}
-
-		// Custom JS script and Plugin status including
-		$wgm_settings_status = $this->getPluginStatus();
-		$custom_js_scripts = get_option('wpgmap_s_custom_js');
-		$custom_js_scripts .= "\nvar wgm_status = $wgm_settings_status;";
-		$custom_js_ca_data_enclosed = "/* <![CDATA[ */\n" . $custom_js_scripts . "\n/* ]]> */";
-		wp_add_inline_script('wp-gmap-api', $custom_js_ca_data_enclosed);
-
-		// Centralized Frontend Logic
-		wp_enqueue_script('wp-gmap-embed-front-js');
-
-		// Select2 for frontend filters
-		wp_enqueue_style('wgm-select2-css', WGM_PLUGIN_URL . 'admin/assets/third-party/select2/css/select2.min.css', array(), '4.1.0-rc.0');
-		wp_enqueue_script('wgm-select2-js', WGM_PLUGIN_URL . 'admin/assets/third-party/select2/js/select2.min.js', array('jquery'), '4.1.0-rc.0', true);
-
-		$this->wgm_enqueue_front_assets();
 	}
 
 	/**
@@ -358,9 +402,32 @@ trait AssetHandler
 			// Registering common scripts (Included: Google API)
 			$this->registerCommonScripts();
 
-			// Including Google Map API for only New Map and Edit Map page
-			if (in_array(esc_html(get_option('_wgm_load_map_api_condition', 'always')), array('where-required', 'always', 'only-backend-end')) && ($page === 'wpgmapembed' or $page === 'wpgmapembed-new')) {
-				wp_enqueue_script('wp-gmap-api');
+			// Enqueue map engine assets for New Map and Edit Map page
+			if ($page === 'wpgmapembed' || $page === 'wpgmapembed-new') {
+				\WGMSRM\Engines\EngineManager::instance($this->config)->enqueueActiveAssets('admin');
+
+				// Enqueue Leaflet assets & geocoders for admin editor multi-engine preview & switching
+				wp_enqueue_style('wgm-leaflet-css');
+				wp_enqueue_script('wgm-leaflet-js');
+				wp_enqueue_script('wgm-engine-interface');
+				wp_enqueue_script('wgm-engine-factory');
+				wp_enqueue_script('wgm-engine-leaflet-map');
+				wp_enqueue_script('wgm-engine-nominatim-geocoder');
+				wp_enqueue_script('wgm-engine-locationiq-geocoder');
+
+				// Enqueue Azure Maps assets for admin editor preview & switching
+				wp_enqueue_style('wgm-azure-atlas-css');
+				wp_enqueue_style('wgm-azure-css');
+				wp_enqueue_script('wgm-azure-atlas-js');
+				wp_enqueue_script('wgm-engine-azure-map');
+				wp_enqueue_script('wgm-engine-azure-geocoder');
+
+				// If Google Maps API key exists, ensure Google engine scripts are enqueued
+				if (!empty($this->wpgmap_api_key)) {
+					wp_enqueue_script('wp-gmap-api');
+					wp_enqueue_script('wgm-engine-google-map');
+					wp_enqueue_script('wgm-engine-google-geocoder');
+				}
 			}
 
 			/** Common assets */
@@ -386,7 +453,7 @@ trait AssetHandler
 			if ($pagenow === 'post.php' || $pagenow === 'post-new.php' || ($page === 'wpgmapembed' or $page === 'wpgmapembed-new')) {
 				wp_enqueue_script('wgm-map-curd-js', WGM_PLUGIN_URL . 'admin/assets/js/wgm_map_crud.js', array('wp-gmap-common-js', 'wgm-datatable-js'), filemtime(WGM_PLUGIN_PATH . 'admin/assets/js/wgm_map_crud.js'), true);
 				wp_enqueue_script('wp-gmap-markers-js', WGM_PLUGIN_URL . 'admin/assets/js/wgm_marker_crud.js', array('wp-gmap-common-js'), filemtime(WGM_PLUGIN_PATH . 'admin/assets/js/wgm_marker_crud.js'), true);
-				wp_enqueue_script('wgm-geo-based-map-edit-js', WGM_PLUGIN_URL . 'admin/assets/js/geo_based_map_edit.js', array('wp-gmap-common-js', 'wgm-select2-js'), filemtime(WGM_PLUGIN_PATH . 'admin/assets/js/geo_based_map_edit.js'), true);
+				wp_enqueue_script('wgm-geo-based-map-edit-js', WGM_PLUGIN_URL . 'admin/assets/js/geo_based_map_edit.js', array('wp-gmap-common-js', 'wgm-select2-js', 'wgm-engine-factory'), filemtime(WGM_PLUGIN_PATH . 'admin/assets/js/geo_based_map_edit.js'), true);
 				wp_enqueue_script('wgm-icon-selector-js', WGM_PLUGIN_URL . 'admin/assets/js/wgm-icon-selector.js', array('jquery'), filemtime(WGM_PLUGIN_PATH . 'admin/assets/js/wgm-icon-selector.js'), true);
 				// Select2
 				wp_enqueue_style('wgm-select2-css', WGM_PLUGIN_URL . 'admin/assets/third-party/select2/css/select2.min.css', array(), '4.1.0-rc.0');

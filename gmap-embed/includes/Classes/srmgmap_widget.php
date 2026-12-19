@@ -10,16 +10,16 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Creating widget for WP Google Map
+ * Creating widget for Easy Map Builder
  */
 class srmgmap_widget extends WP_Widget
 {
 
 
     public $base_id = 'srmgmap_widget';
-    public $widget_name = 'WP Google Map';
+    public $widget_name = 'Easy Map Builder';
     public $widget_options = array(
-        'description' => 'Embed Google Map for your website', // widget description
+        'description' => 'Build interactive maps & store locators for your website (formerly WP Google Map)', // widget description
     );
 
     public function __construct()
@@ -47,19 +47,19 @@ class srmgmap_widget extends WP_Widget
         extract($args);
         extract($instance);
 
-        echo wp_unslash($before_widget);
+        echo wp_kses_post(wp_unslash($before_widget));
         if (!empty($title)) {
-            echo wp_unslash($before_title . esc_html($title) . $after_title);
+            echo wp_kses_post(wp_unslash($before_title)) . esc_html(wp_unslash($title)) . wp_kses_post(wp_unslash($after_title));
         }
         // Only allow [gmap-embed id="..."] shortcodes for security
         if (preg_match('/^\[gmap-embed id=(&quot;|"|\')\d+(&quot;|"|\')\]$/', $shortcode)) {
             echo do_shortcode($shortcode);
         }
-        echo wp_unslash($after_widget);
+        echo wp_kses_post(wp_unslash($after_widget));
     }
 
     /**
-     * Google Map Widget
+     * Map Builder Widget
      *
      * @return String $instance
      */
@@ -102,7 +102,7 @@ class srmgmap_widget extends WP_Widget
                    value="<?php echo esc_attr($title); ?>"/>
         </p>
         <p>
-            <label for="<?php echo esc_attr($this->get_field_id('srmgmap_shortcode')); ?>"><?php esc_html_e('Select Google Map Shortcode:', 'gmap-embed'); ?></label><br/>
+            <label for="<?php echo esc_attr($this->get_field_id('srmgmap_shortcode')); ?>"><?php esc_html_e('Select Map Shortcode:', 'gmap-embed'); ?></label><br/>
         </p>
         <p>
             <select id="<?php echo esc_attr($this->get_field_id('srmgmap_shortcode')); ?>"

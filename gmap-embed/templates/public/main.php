@@ -46,6 +46,6 @@ if (!defined('ABSPATH')) {
     </div>
 <?php else : ?>
     <?php if (is_user_logged_in() && current_user_can('administrator')) : ?>
-        <span style='color:darkred;'>Shortcode not defined, please check WP Google Map plugin in WordPress admin panel(sidebar). This message only visible to Administrator</span>
+        <span style='color:darkred;'><?php esc_html_e('Shortcode not defined, please check Easy Map Builder plugin in WordPress admin panel (sidebar). This message is only visible to Administrator.', 'gmap-embed'); ?></span>
     <?php endif; ?>
 <?php endif; ?>

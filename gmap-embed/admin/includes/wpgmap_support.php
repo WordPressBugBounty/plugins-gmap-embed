@@ -454,7 +454,7 @@ $gmap_embed_admin_plugin_version = isset($gmap_embed_admin_plugin_data['Version'
 	<div class="wgm-video-section">
 		<div class="wgm-video-wrapper">
 			<iframe src="<?php echo esc_url('https://www.youtube.com/embed/ErRy5lqTPjY'); ?>"
-				title="<?php esc_attr_e('WP Google Map Tutorial', 'gmap-embed'); ?>"
+				title="<?php esc_attr_e('Easy Map Builder Tutorial', 'gmap-embed'); ?>"
 				allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
 				allowfullscreen></iframe>
 		</div>

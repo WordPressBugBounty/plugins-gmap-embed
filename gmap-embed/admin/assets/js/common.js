@@ -180,6 +180,11 @@
           ),
           wpgmap_map_width: $container.find("#wpgmap_map_width").val(),
           wpgmap_map_height: $container.find("#wpgmap_map_height").val(),
+          wpgmap_map_engine: $container.find("#wpgmap_map_engine").val(),
+          wpgmap_stadia_style: $container.find("#wpgmap_stadia_style").val(),
+          wpgmap_maptiler_style: $container.find("#wpgmap_maptiler_style").val(),
+          wpgmap_locationiq_style: $container.find("#wpgmap_locationiq_style").val(),
+          wpgmap_azure_style: $container.find("#wpgmap_azure_style").val(),
           wpgmap_map_type: $container.find("#wpgmap_map_type").val(),
           wpgmap_show_infowindow: getCheckboxValue(
             $container,
@@ -430,17 +435,120 @@
     });
 
     /**
-     * Settings tab active/inactive rendering
+     * Settings tab active/inactive rendering with state and URL hash persistence
      */
+    function wgmActivateSettingsTab(tabId, updateUrl) {
+      if (!tabId) {
+        return;
+      }
+      // Strip leading hash if present
+      tabId = tabId.replace(/^#/, "");
+
+      var $tabItem = $('.wgm-settings-menu li[data-tab="' + tabId + '"]');
+      var $tabContent = $("#" + tabId);
+
+      if (!$tabContent.length || !$tabItem.length) {
+        return;
+      }
+
+      // Update menu items
+      $tabItem.siblings().removeClass("active");
+      $tabItem.addClass("active");
+
+      // Update tab content panes
+      $(".wgm_settings_tabs").hide();
+      $tabContent.show();
+
+      // Persist active tab to sessionStorage
+      if (typeof window.sessionStorage !== "undefined") {
+        try {
+          sessionStorage.setItem("wgm_active_settings_tab", tabId);
+        } catch (e) {}
+      }
+
+      // Update URL hash cleanly without causing abrupt scroll jumps
+      if (updateUrl !== false) {
+        if (window.location.hash !== "#" + tabId) {
+          if (window.history && window.history.replaceState) {
+            window.history.replaceState(null, null, "#" + tabId);
+          } else {
+            window.location.hash = tabId;
+          }
+        }
+      }
+
+      // Synchronize hidden _wp_http_referer in all settings forms so WordPress options.php redirects back to this tab
+      $(".wgm_settings_tabs form").each(function () {
+        var $refInput = $(this).find('input[name="_wp_http_referer"]');
+        if ($refInput.length) {
+          var refVal = $refInput.val();
+          if (refVal) {
+            refVal = refVal.split("#")[0] + "#" + tabId;
+            $refInput.val(refVal);
+          }
+        }
+      });
+    }
+
+    // Settings tab click handler
     $(document.body).on("click", ".wgm-settings-menu li", function (e) {
       e.preventDefault();
-      var $this = $(this);
-      $this.siblings().removeClass("active");
-      $this.addClass("active");
-      var wgm_tab_id = $this.attr("data-tab");
-      $(".wgm_settings_tabs").hide();
-      $("#" + wgm_tab_id).show();
+      var wgm_tab_id = $(this).attr("data-tab");
+      wgmActivateSettingsTab(wgm_tab_id, true);
     });
+
+    // Ensure _wp_http_referer has active tab anchor before any settings form submit
+    $(document.body).on("submit", ".wgm_settings_tabs form", function () {
+      var activeTab = $(".wgm-settings-menu li.active").attr("data-tab");
+      if (activeTab) {
+        var $refInput = $(this).find('input[name="_wp_http_referer"]');
+        if ($refInput.length) {
+          var refVal = $refInput.val();
+          if (refVal) {
+            refVal = refVal.split("#")[0] + "#" + activeTab;
+            $refInput.val(refVal);
+          }
+        }
+      }
+    });
+
+    // Hash change handler for browser Back/Forward navigation
+    $(window).on("hashchange", function () {
+      if (window.location.hash) {
+        var hashTab = window.location.hash.replace(/^#/, "");
+        if ($("#" + hashTab).length && $('.wgm-settings-menu li[data-tab="' + hashTab + '"]').length) {
+          wgmActivateSettingsTab(hashTab, false);
+        }
+      }
+    });
+
+    // Initialize active tab on DOM ready
+    if ($(".wgm-settings-menu").length) {
+      var targetTab = "";
+      if (window.location.hash) {
+        var hashCandidate = window.location.hash.replace(/^#/, "");
+        if ($("#" + hashCandidate).length && $('.wgm-settings-menu li[data-tab="' + hashCandidate + '"]').length) {
+          targetTab = hashCandidate;
+        }
+      }
+
+      // If no hash in URL but settings were just updated, restore from sessionStorage
+      if (!targetTab && window.location.search.indexOf("settings-updated") !== -1 && typeof window.sessionStorage !== "undefined") {
+        try {
+          var savedCandidate = sessionStorage.getItem("wgm_active_settings_tab");
+          if (savedCandidate && $("#" + savedCandidate).length && $('.wgm-settings-menu li[data-tab="' + savedCandidate + '"]').length) {
+            targetTab = savedCandidate;
+          }
+        } catch (e) {}
+      }
+
+      if (targetTab && targetTab !== "wgm_general_settings") {
+        wgmActivateSettingsTab(targetTab, true);
+      } else {
+        // Synchronize initial referrers for default tab
+        wgmActivateSettingsTab("wgm_general_settings", false);
+      }
+    }
 
     /**
      * Toggle Direction Drawer Width Row visibility based on Modern Direction Checkbox
@@ -476,7 +584,7 @@
 
         window.open(
           "https://console.cloud.google.com/google/maps-hosted",
-          "WP Google Map - Create your API key",
+          "Easy Map Builder - Create your API key",
           "resizable=yes,width=" +
             wgmDimensions.width +
             ",height=" +

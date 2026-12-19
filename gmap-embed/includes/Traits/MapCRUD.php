@@ -21,7 +21,11 @@ trait MapCRUD
 	 */
 	public function wgm_get_all_maps()
 	{
-		check_ajax_referer('wgm_get_all_maps', 'nonce');
+		if (isset($_REQUEST['_wpnonce'])) {
+			check_ajax_referer('wgm_get_all_maps', '_wpnonce');
+		} elseif (isset($_REQUEST['nonce'])) {
+			check_ajax_referer('wgm_get_all_maps', 'nonce');
+		}
 
 		if (!current_user_can($this->capability)) {
 			echo wp_json_encode(
@@ -36,7 +40,9 @@ trait MapCRUD
 		$args = array(
 			'post_type' => 'wpgmapembed',
 			'posts_per_page' => -1,
-			'post_status' => 'draft',
+			'post_status' => array('publish', 'draft', 'pending', 'private', 'future', 'any'),
+			'orderby' => 'ID',
+			'order' => 'DESC',
 		);
 
 		$return_json = array();
@@ -49,9 +55,11 @@ trait MapCRUD
 			$height = esc_html(get_post_meta(get_the_ID(), 'wpgmap_map_height', true));
 			$shortcode = '<input class="wpgmap-shortcode regular-text" style="width:100%!important;" type="text" value="' . esc_attr('[gmap-embed id=&quot;' . get_the_ID() . '&quot;]') . '"
                                                        onclick="this.select()"/>';
+			/* translators: %s: URL to upgrade to the Premium version */
+			$clone_notice = sprintf(__('You need to upgrade to the <a target="_blank" href="%s">Premium</a> Version to <b>Clone Maps</b>.', 'gmap-embed'), esc_url('https://wpgooglemap.com/pricing?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=upgrade-to-pro&utm_content=map-list-clone-lock'));
 			$clone_btn = _wgm_is_premium()
 				? '<button class="button media-button button-primary button-small wpgmap-clone" data-id="' . esc_attr(get_the_ID()) . '" title="' . esc_attr__('Clone Map', 'gmap-embed') . '" style="margin-right: 5px;"><i class="fas fa-copy"></i></button>'
-				: '<button class="button media-button button-primary button-small wgm_enable_premium" style="margin-right: 5px; opacity: 0.5;" title="' . esc_attr__('Clone Map (Premium)', 'gmap-embed') . '" data-notice="' . esc_attr(sprintf(__('You need to upgrade to the <a target="_blank" href="%s">Premium</a> Version to <b>Clone Maps</b>.', 'gmap-embed'), esc_url('https://wpgooglemap.com/pricing?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=upgrade-to-pro&utm_content=map-list-clone-lock'))) . '"><i class="fas fa-copy"></i></button>';
+				: '<button class="button media-button button-primary button-small wgm_enable_premium" style="margin-right: 5px; opacity: 0.5;" title="' . esc_attr__('Clone Map (Premium)', 'gmap-embed') . '" data-notice="' . esc_attr($clone_notice) . '"><i class="fas fa-copy"></i></button>';
 			$action = '<button class="button media-button button-primary button-small wpgmap-copy-to-clipboard" data-id="' . esc_attr(get_the_ID()) . '" title="' . esc_attr__('Copy Shortcode', 'gmap-embed') . '" style="margin-right: 5px;"><i class="fas fa-code"></i></button>'
 				. '<a href="?page=wpgmapembed&tag=edit&id=' . esc_attr(get_the_ID()) . '&wgm_map_create_nonce=' . wp_create_nonce('wgm_create_map') . '" class="button media-button button-primary button-small wpgmap-edit" data-id="' . esc_attr(get_the_ID()) . '" title="' . esc_attr__('Edit Map', 'gmap-embed') . '" style="margin-right: 5px;"><i class="fas fa-edit"></i>
                                                 ' . esc_html__('Edit', 'gmap-embed') . '
@@ -103,6 +111,11 @@ trait MapCRUD
 			'wpgmap_disable_zoom_scroll' => isset($_POST['map_data']['wpgmap_disable_zoom_scroll']) ? sanitize_text_field(wp_unslash($_POST['map_data']['wpgmap_disable_zoom_scroll'])) : '',
 			'wpgmap_map_width' => isset($_POST['map_data']['wpgmap_map_width']) ? sanitize_text_field(wp_unslash($_POST['map_data']['wpgmap_map_width'])) : '',
 			'wpgmap_map_height' => isset($_POST['map_data']['wpgmap_map_height']) ? sanitize_text_field(wp_unslash($_POST['map_data']['wpgmap_map_height'])) : '',
+			'wpgmap_map_engine' => isset($_POST['map_data']['wpgmap_map_engine']) ? sanitize_text_field(wp_unslash($_POST['map_data']['wpgmap_map_engine'])) : 'inherit',
+			'wpgmap_stadia_style' => isset($_POST['map_data']['wpgmap_stadia_style']) ? sanitize_text_field(wp_unslash($_POST['map_data']['wpgmap_stadia_style'])) : '',
+			'wpgmap_maptiler_style' => isset($_POST['map_data']['wpgmap_maptiler_style']) ? sanitize_text_field(wp_unslash($_POST['map_data']['wpgmap_maptiler_style'])) : '',
+			'wpgmap_locationiq_style' => isset($_POST['map_data']['wpgmap_locationiq_style']) ? sanitize_text_field(wp_unslash($_POST['map_data']['wpgmap_locationiq_style'])) : '',
+			'wpgmap_azure_style' => isset($_POST['map_data']['wpgmap_azure_style']) ? sanitize_text_field(wp_unslash($_POST['map_data']['wpgmap_azure_style'])) : '',
 			'wpgmap_map_type' => isset($_POST['map_data']['wpgmap_map_type']) ? sanitize_text_field(wp_unslash($_POST['map_data']['wpgmap_map_type'])) : '',
 			'wpgmap_show_infowindow' => isset($_POST['map_data']['wpgmap_show_infowindow']) ? sanitize_text_field(wp_unslash($_POST['map_data']['wpgmap_show_infowindow'])) : '',
 			'wpgmap_enable_direction' => isset($_POST['map_data']['wpgmap_enable_direction']) ? sanitize_text_field(wp_unslash($_POST['map_data']['wpgmap_enable_direction'])) : '',
@@ -215,7 +228,7 @@ trait MapCRUD
 	}
 
 	/**
-	 * Classic editor: Loading popup content on WP Google Map click
+	 * Classic editor: Loading popup content on Easy Map Builder click
 	 */
 	public function load_popup_wpgmapembed_list()
 	{
@@ -235,6 +248,8 @@ trait MapCRUD
 			'post_type' => 'wpgmapembed',
 			'posts_per_page' => -1,
 			'post_status' => 'draft',
+			'orderby' => 'ID',
+			'order' => 'DESC',
 		);
 		$maps_list = new WP_Query($args);
 
@@ -313,6 +328,11 @@ trait MapCRUD
 			'wpgmap_disable_zoom_scroll' => esc_html(get_post_meta($gmap_id, 'wpgmap_disable_zoom_scroll', true)),
 			'wpgmap_map_width' => esc_html(get_post_meta($gmap_id, 'wpgmap_map_width', true)),
 			'wpgmap_map_height' => esc_html(get_post_meta($gmap_id, 'wpgmap_map_height', true)),
+			'wpgmap_map_engine' => esc_html(get_post_meta($gmap_id, 'wpgmap_map_engine', true) ?: 'inherit'),
+			'wpgmap_stadia_style' => esc_html(get_post_meta($gmap_id, 'wpgmap_stadia_style', true) ?: ''),
+			'wpgmap_maptiler_style' => esc_html(get_post_meta($gmap_id, 'wpgmap_maptiler_style', true) ?: ''),
+			'wpgmap_locationiq_style' => esc_html(get_post_meta($gmap_id, 'wpgmap_locationiq_style', true) ?: ''),
+			'wpgmap_azure_style' => esc_html(get_post_meta($gmap_id, 'wpgmap_azure_style', true) ?: ''),
 			'wpgmap_map_type' => esc_html(get_post_meta($gmap_id, 'wpgmap_map_type', true)),
 			'wpgmap_show_infowindow' => esc_html(get_post_meta($gmap_id, 'wpgmap_show_infowindow', true)),
 			'wpgmap_enable_direction' => esc_html(get_post_meta($gmap_id, 'wpgmap_enable_direction', true)),
@@ -397,6 +417,11 @@ trait MapCRUD
 			'wpgmap_disable_zoom_scroll',
 			'wpgmap_map_width',
 			'wpgmap_map_height',
+			'wpgmap_map_engine',
+			'wpgmap_stadia_style',
+			'wpgmap_maptiler_style',
+			'wpgmap_locationiq_style',
+			'wpgmap_azure_style',
 			'wpgmap_map_type',
 			'wpgmap_show_infowindow',
 			'wpgmap_enable_direction',
@@ -457,6 +482,11 @@ trait MapCRUD
 			'wpgmap_map_zoom' => 4,
 			'wpgmap_map_width' => '100%',
 			'wpgmap_map_height' => '300px',
+			'wpgmap_map_engine' => 'inherit',
+			'wpgmap_stadia_style' => '',
+			'wpgmap_maptiler_style' => '',
+			'wpgmap_locationiq_style' => '',
+			'wpgmap_azure_style' => '',
 			'wpgmap_map_type' => 'ROADMAP',
 			'wpgmap_show_infowindow' => 0,
 			'wpgmap_enable_direction' => 0,

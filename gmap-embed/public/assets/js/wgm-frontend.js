@@ -1,5 +1,5 @@
 /**
- * WP Google Map Frontend Logic
+ * Easy Map Builder Frontend Logic
  * Centralized script to handle map initialization, search, and directions.
  * @since 1.9.1
  */
@@ -7,8 +7,64 @@
 (function ($) {
   "use strict";
 
+  if (typeof window.wgm_extract_coord !== "function") {
+    window.wgm_extract_coord = function (pos) {
+      if (!pos) return null;
+      var lat = null, lng = null;
+      if (typeof pos.lat === "function" && typeof pos.lng === "function") {
+        lat = pos.lat();
+        lng = pos.lng();
+      } else if (Array.isArray(pos)) {
+        lat = parseFloat(pos[0]);
+        lng = parseFloat(pos[1]);
+      } else if (typeof pos.lat !== "undefined" && typeof pos.lng !== "undefined") {
+        lat = typeof pos.lat === "function" ? pos.lat() : parseFloat(pos.lat);
+        lng = typeof pos.lng === "function" ? pos.lng() : parseFloat(pos.lng);
+      } else if (typeof pos === "string" && pos.indexOf(",") !== -1) {
+        var parts = pos.split(",");
+        lat = parseFloat(parts[0]);
+        lng = parseFloat(parts[1]);
+      }
+      if (lat === null || lng === null || isNaN(lat) || isNaN(lng)) return null;
+      return { lat: Number(lat), lng: Number(lng) };
+    };
+  }
+
+  if (typeof window.wgm_create_lat_lng_adapter !== "function") {
+    window.wgm_create_lat_lng_adapter = function (lat, lng) {
+      var latNum = Number(parseFloat(lat));
+      var lngNum = Number(parseFloat(lng));
+      if (isNaN(latNum) || isNaN(lngNum)) return null;
+
+      if (typeof google !== "undefined" && google.maps && typeof google.maps.LatLng === "function") {
+        try {
+          var gLatLng = new google.maps.LatLng(latNum, lngNum);
+          gLatLng.toLeaflet = function () { return [latNum, lngNum]; };
+          gLatLng.toAzure = function () { return [lngNum, latNum]; };
+          return gLatLng;
+        } catch (e) {}
+      }
+
+      var adapter = {
+        lat: latNum,
+        lng: lngNum,
+        toGoogle: function () {
+          return (typeof google !== "undefined" && google.maps && typeof google.maps.LatLng === "function")
+            ? new google.maps.LatLng(latNum, lngNum)
+            : { lat: latNum, lng: lngNum };
+        },
+        toLeaflet: function () { return [latNum, lngNum]; },
+        toAzure: function () { return [lngNum, latNum]; }
+      };
+
+      return adapter;
+    };
+  }
+
   window.wgm_front = {
     instances: {},
+    markersCache: {},
+    inFlightRequests: {},
 
     init: function (data) {
       var self = this;
@@ -160,86 +216,92 @@
     initMap: function (id) {
       var data = this.instances[id];
       var self = this;
+      var engineType = data.engine || (window.wgm_l && window.wgm_l.engine_config && window.wgm_l.engine_config.active_engine) || "google_maps";
 
       var initFn = function () {
-        console.log("WGM: Initializing map " + id);
-        if (typeof google !== "object" || typeof google.maps !== "object") {
-          console.warn("WGM: Google Maps API not ready yet inside initFn.");
-          return;
-        }
-
         var mapDiv = document.getElementById("srm_gmp_embed_" + id);
         if (!mapDiv) {
           console.error("WGM: Map container not found: srm_gmp_embed_" + id);
           return;
         }
 
-        console.log(
-          "WGM: Found map container, proceeding with initialization."
-        );
         try {
-          var mapOptions = {
-            center: new google.maps.LatLng(
-              data.map_center.lat,
-              data.map_center.lng
-            ),
-            zoom: parseInt(data.map_zoom),
-            mapTypeId: google.maps.MapTypeId[data.map_type],
-            scrollwheel: data.options.disable_mouse_wheel_zoom !== "Y",
-            zoomControl: !!data.options.zoom_control,
-            mapTypeControl: !!data.options.map_type_control,
-            streetViewControl: !!data.options.street_view_control,
-            fullscreenControl: !!data.options.fullscreen_control,
-            rotateControl: !!data.options.rotate_control,
-            scaleControl: !!data.options.scale_control,
-            draggable: data.options.disable_mouse_dragging !== "Y",
-            disableDoubleClickZoom:
-              data.options.disable_mouse_double_click_zooming === "Y",
-          };
+          var mapAdapter = window.wgm_engine_factory ? window.wgm_engine_factory.createEngine(engineType) : null;
 
-          if (data.options.zoom_control_pos && google.maps.ControlPosition[data.options.zoom_control_pos]) {
-            mapOptions.zoomControlOptions = {
-              position: google.maps.ControlPosition[data.options.zoom_control_pos],
+          if (mapAdapter) {
+            mapAdapter.init(mapDiv, data);
+            data.mapAdapter = mapAdapter;
+            data.map = mapAdapter.getNativeMap();
+          } else {
+            // Direct Google Maps fallback if factory is not present
+            if (typeof google !== "object" || typeof google.maps !== "object") {
+              console.warn("WGM: Google Maps API not ready yet inside fallback initFn.");
+              return;
+            }
+            var mapOptions = {
+              center: new google.maps.LatLng(
+                data.map_center.lat,
+                data.map_center.lng
+              ),
+              zoom: parseInt(data.map_zoom),
+              mapTypeId: google.maps.MapTypeId[data.map_type],
+              scrollwheel: data.options.disable_mouse_wheel_zoom !== "Y",
+              zoomControl: !!data.options.zoom_control,
+              mapTypeControl: !!data.options.map_type_control,
+              streetViewControl: !!data.options.street_view_control,
+              fullscreenControl: !!data.options.fullscreen_control,
+              rotateControl: !!data.options.rotate_control,
+              scaleControl: !!data.options.scale_control,
+              draggable: data.options.disable_mouse_dragging !== "Y",
+              disableDoubleClickZoom:
+                data.options.disable_mouse_double_click_zooming === "Y",
             };
-          }
-          if (data.options.map_type_control_pos && google.maps.ControlPosition[data.options.map_type_control_pos]) {
-            mapOptions.mapTypeControlOptions = {
-              position: google.maps.ControlPosition[data.options.map_type_control_pos],
-            };
-          }
-          if (data.options.street_view_control_pos && google.maps.ControlPosition[data.options.street_view_control_pos]) {
-            mapOptions.streetViewControlOptions = {
-              position: google.maps.ControlPosition[data.options.street_view_control_pos],
-            };
-          }
-          if (data.options.fullscreen_control_pos && google.maps.ControlPosition[data.options.fullscreen_control_pos]) {
-            mapOptions.fullscreenControlOptions = {
-              position: google.maps.ControlPosition[data.options.fullscreen_control_pos],
-            };
-          }
-          if (data.options.rotate_control_pos && google.maps.ControlPosition[data.options.rotate_control_pos]) {
-            mapOptions.rotateControlOptions = {
-              position: google.maps.ControlPosition[data.options.rotate_control_pos],
-            };
-          }
-          if (data.options.scale_control_pos && google.maps.ControlPosition[data.options.scale_control_pos]) {
-            mapOptions.scaleControlOptions = {
-              position: google.maps.ControlPosition[data.options.scale_control_pos],
-            };
-          }
 
-          var map = new google.maps.Map(mapDiv, mapOptions);
-          data.map = map;
-          window["wgm_map_" + id] = map; // For legacy/theme compatibility
+            if (data.options.zoom_control_pos && google.maps.ControlPosition[data.options.zoom_control_pos]) {
+              mapOptions.zoomControlOptions = {
+                position: google.maps.ControlPosition[data.options.zoom_control_pos],
+              };
+            }
+            if (data.options.map_type_control_pos && google.maps.ControlPosition[data.options.map_type_control_pos]) {
+              mapOptions.mapTypeControlOptions = {
+                position: google.maps.ControlPosition[data.options.map_type_control_pos],
+              };
+            }
+            if (data.options.street_view_control_pos && google.maps.ControlPosition[data.options.street_view_control_pos]) {
+              mapOptions.streetViewControlOptions = {
+                position: google.maps.ControlPosition[data.options.street_view_control_pos],
+              };
+            }
+            if (data.options.fullscreen_control_pos && google.maps.ControlPosition[data.options.fullscreen_control_pos]) {
+              mapOptions.fullscreenControlOptions = {
+                position: google.maps.ControlPosition[data.options.fullscreen_control_pos],
+              };
+            }
+            if (data.options.rotate_control_pos && google.maps.ControlPosition[data.options.rotate_control_pos]) {
+              mapOptions.rotateControlOptions = {
+                position: google.maps.ControlPosition[data.options.rotate_control_pos],
+              };
+            }
+            if (data.options.scale_control_pos && google.maps.ControlPosition[data.options.scale_control_pos]) {
+              mapOptions.scaleControlOptions = {
+                position: google.maps.ControlPosition[data.options.scale_control_pos],
+              };
+            }
 
-          // Apply Theme
-          if (data.theme_json) {
-            try {
-              map.setOptions({ styles: JSON.parse(data.theme_json) });
-            } catch (e) {
-              console.error("WGM: Invalid map theme JSON:", e);
+            var map = new google.maps.Map(mapDiv, mapOptions);
+            data.map = map;
+
+            // Apply Theme
+            if (data.theme_json) {
+              try {
+                map.setOptions({ styles: JSON.parse(data.theme_json) });
+              } catch (e) {
+                console.error("WGM: Invalid map theme JSON:", e);
+              }
             }
           }
+
+          window["wgm_map_" + id] = data.map; // For legacy/theme compatibility
 
           // Load Markers
           self.loadMarkers(id);
@@ -249,76 +311,163 @@
           self.initDirections(id);
 
           // Trigger hooks for themes or other extensions
-          $(window).trigger("wgm_map_init_" + id, { map: map, data: data });
+          $(window).trigger("wgm_map_init_" + id, { map: data.map, data: data, adapter: mapAdapter });
         } catch (e) {
           console.error("WGM: Error during map initialization:", e);
         }
       };
 
-      if (typeof google === "object" && typeof google.maps === "object") {
-        console.log("WGM: Google Maps API ready, initializing immediately.");
-        initFn();
+      if (engineType === "google_maps") {
+        if (typeof google === "object" && typeof google.maps === "object") {
+          initFn();
+        } else {
+          window.wgm_map_queue = window.wgm_map_queue || [];
+          window.wgm_map_queue.push(initFn);
+        }
       } else {
-        console.log("WGM: Google Maps API not ready, queuing initialization.");
-        window.wgm_map_queue = window.wgm_map_queue || [];
-        window.wgm_map_queue.push(initFn);
+        initFn();
       }
+    },
+
+    /**
+     * Centralized single-flight marker loader with promise aggregation and caching.
+     * Prevents duplicate network requests across map canvas and marker listings.
+     *
+     * @param {number|string} id Shortcode instance count ID
+     * @param {Object|Function} [options] Options or callback
+     * @param {Function} [callback] Callback receiving array of markers
+     * @returns {jQuery.Promise}
+     */
+    fetchMarkers: function (id, options, callback) {
+      if (typeof options === "function") {
+        callback = options;
+        options = {};
+      }
+      options = options || {};
+      var data = this.instances[id] || {};
+      var mapId = String(options.map_id || data.map_id || id);
+
+      var ajaxUrl =
+        (options && options.ajax_url) ||
+        (data && data.ajax_url) ||
+        (window.wgm_data && window.wgm_data.ajax_url) ||
+        (typeof ajaxurl !== "undefined" ? ajaxurl : "/wp-admin/admin-ajax.php");
+
+      var nonce =
+        (options && options.nonce) ||
+        (data && data.nonces && data.nonces.marker_render) ||
+        (window.wgm_data && window.wgm_data.nonces && window.wgm_data.nonces.marker_render) ||
+        "";
+
+      // 1. Return from in-memory cache if available
+      if (this.markersCache && this.markersCache[mapId]) {
+        var cachedMarkers = this.markersCache[mapId];
+        if (typeof callback === "function") {
+          try {
+            callback(cachedMarkers);
+          } catch (err) {
+            console.error("WGM: Error in fetchMarkers cached callback:", err);
+          }
+        }
+        var resolvedDfd = $.Deferred();
+        resolvedDfd.resolve(cachedMarkers);
+        return resolvedDfd.promise();
+      }
+
+      // 2. Return from in-flight request if already pending
+      if (this.inFlightRequests && this.inFlightRequests[mapId]) {
+        var inFlightDfd = this.inFlightRequests[mapId];
+        if (typeof callback === "function") {
+          inFlightDfd.done(callback);
+        }
+        return inFlightDfd.promise();
+      }
+
+      // 3. Initiate single-flight AJAX request
+      this.markersCache = this.markersCache || {};
+      this.inFlightRequests = this.inFlightRequests || {};
+      var dfd = $.Deferred();
+      this.inFlightRequests[mapId] = dfd;
+
+      var self = this;
+      var ajaxData = {
+        action: "wpgmapembed_p_get_markers_by_map_id",
+        _wgm_p_nonce: nonce,
+        data: {
+          map_id: mapId,
+        },
+      };
+
+      $.post(ajaxUrl, ajaxData, function (response) {
+        try {
+          response =
+            typeof response === "string" ? JSON.parse(response) : response;
+        } catch (e) {
+          console.error("WGM: Failed to parse markers response", e);
+          response = { markers: [] };
+        }
+
+        var markers = (response && response.markers) ? response.markers : [];
+        self.markersCache[mapId] = markers;
+        delete self.inFlightRequests[mapId];
+
+        dfd.resolve(markers);
+      }).fail(function (xhr, status, error) {
+        console.error("WGM: Failed to load markers: " + error);
+        delete self.inFlightRequests[mapId];
+        dfd.reject(error);
+      });
+
+      if (typeof callback === "function") {
+        dfd.done(callback);
+      }
+      return dfd.promise();
     },
 
     loadMarkers: function (id) {
       var data = this.instances[id];
       var self = this;
 
-      var ajaxData = {
-        action: "wpgmapembed_p_get_markers_by_map_id",
-        _wgm_p_nonce: data.nonces.marker_render,
-        data: {
-          map_id: data.map_id,
-        },
-      };
-
-      $.post(data.ajax_url, ajaxData, function (response) {
-        try {
-          response =
-            typeof response === "string" ? JSON.parse(response) : response;
-        } catch (e) {
-          console.error("WGM: Failed to parse markers response", e);
+      this.fetchMarkers(id, function (markers) {
+        if (!markers || markers.length === 0) {
           return;
         }
 
-        if (response.markers && response.markers.length > 0) {
-          if (!window.custom_markers) window.custom_markers = {};
-          if (!window.custom_marker_infowindows)
-            window.custom_marker_infowindows = {};
-          window.custom_markers[id] = [];
-          window.custom_marker_infowindows[id] = [];
+        if (!window.custom_markers) window.custom_markers = {};
+        if (!window.custom_marker_infowindows)
+          window.custom_marker_infowindows = {};
+        window.custom_markers[id] = [];
+        window.custom_marker_infowindows[id] = [];
 
-          // Legacy config global for themes
-          window["wgm_config_" + id] = data.config;
+        // Legacy config global for themes
+        window["wgm_config_" + id] = data.config;
 
-          response.markers.forEach(function (markerData, i) {
-            markerData.marker_idx = i;
-            self.addMarker(id, markerData, i);
-          });
+        markers.forEach(function (markerData, i) {
+          markerData.marker_idx = i;
+          self.addMarker(id, markerData, i);
+        });
 
-          // Trigger event for themes to consume markers
-          $(window).trigger("wgm_markers_loaded_" + id, {
-            markers: response.markers,
-          });
+        // Trigger event for themes/templates to consume markers
+        $(window).trigger("wgm_markers_loaded_" + id, {
+          markers: markers,
+        });
 
-          // Search pre-fill logic if single marker
-          if (
-            response.markers.length === 1 &&
-            data.config.enable_modern_direction
-          ) {
-            var singleAddr = response.markers[0].marker_name || "";
-            $("#srm_gmap_to_" + id).val(
-              self.escapeHTML(singleAddr.replace(/(<([^>]+)>)/gi, ""))
-            );
+        // Search pre-fill logic if single marker
+        if (
+          markers.length === 1 &&
+          data.config &&
+          data.config.enable_modern_direction
+        ) {
+          var singleAddr = markers[0].address || markers[0].marker_name || "";
+          var cleanAddr = self.escapeHTML(singleAddr.replace(/(<([^>]+)>)/gi, ""));
+          var mCoords = String(markers[0].lat_lng || "").split(",");
+          var $legacyTo = $("#srm_gmap_to_" + id).val(cleanAddr);
+          var $modernTo = $("#wgm_dir_to_" + id).val(cleanAddr);
+          if (mCoords.length === 2 && !isNaN(parseFloat(mCoords[0])) && !isNaN(parseFloat(mCoords[1]))) {
+            $legacyTo.attr("data-lat", parseFloat(mCoords[0])).attr("data-lng", parseFloat(mCoords[1]));
+            $modernTo.attr("data-lat", parseFloat(mCoords[0])).attr("data-lng", parseFloat(mCoords[1]));
           }
         }
-      }).fail(function (xhr, status, error) {
-        console.error("WGM: Failed to load markers: " + error);
       });
     },
 
@@ -332,52 +481,118 @@
       }
 
       var anim = null;
-      if (markerData.animation === "BOUNCE")
-        anim = google.maps.Animation.BOUNCE;
-      if (markerData.animation === "DROP") anim = google.maps.Animation.DROP;
+      if (typeof google !== "undefined" && google.maps && google.maps.Animation) {
+        if (markerData.animation === "BOUNCE") anim = google.maps.Animation.BOUNCE;
+        if (markerData.animation === "DROP") anim = google.maps.Animation.DROP;
+      }
 
-      var marker = new google.maps.Marker({
-        position: new google.maps.LatLng(
-          parseFloat(latlng[0]),
-          parseFloat(latlng[1])
-        ),
-        title: self.escapeHTML(markerData.marker_name),
-        animation: anim,
-        icon: markerData.icon === "" ? data.default_icon : markerData.icon,
-        visible: !data.config.hide_markers,
-        map: data.map,
-      });
+      var marker;
+      var onMarkerClickAction = function () {
+        if (markerData.have_marker_link === "1") {
+          var target =
+            markerData.marker_link_new_tab === "1" ? "_blank" : "_self";
+          window.open(markerData.marker_link, target);
+        } else {
+          openIW();
+        }
+      };
 
-      marker.wgm_data = markerData;
-      window.custom_markers[id][index] = marker;
+      if (data.mapAdapter && typeof data.mapAdapter.addMarker === "function") {
+        marker = data.mapAdapter.addMarker({
+          lat: parseFloat(latlng[0]),
+          lng: parseFloat(latlng[1]),
+          lat_lng: markerData.lat_lng,
+          marker_name: self.escapeHTML(markerData.marker_name),
+          animation: markerData.animation,
+          icon: markerData.icon === "" ? data.default_icon : markerData.icon,
+          id: markerData.id || index,
+          marker_idx: index,
+        }, onMarkerClickAction);
+      } else if (typeof google !== "undefined" && google.maps) {
+        marker = new google.maps.Marker({
+          position: new google.maps.LatLng(
+            parseFloat(latlng[0]),
+            parseFloat(latlng[1])
+          ),
+          title: self.escapeHTML(markerData.marker_name),
+          animation: anim,
+          icon: markerData.icon === "" ? data.default_icon : markerData.icon,
+          visible: !data.config.hide_markers,
+          map: data.map,
+        });
+      }
+
+      if (data.config.hide_markers && marker) {
+        if (typeof marker.setVisible === "function") marker.setVisible(false);
+      }
+
+      if (marker) {
+        marker.wgm_data = markerData;
+        window.custom_markers[id][index] = marker;
+      }
 
       // Infowindow preparation
-      var infowindow = new google.maps.InfoWindow({
-        content: self.getInfoWindowContent(id, markerData),
-        maxWidth: 320,
-      });
-      window.custom_marker_infowindows[id][index] = infowindow;
+      var iwContent = self.getInfoWindowContent(id, markerData);
+      var infowindow = null;
+
+      if (typeof google !== "undefined" && google.maps && google.maps.InfoWindow) {
+        infowindow = new google.maps.InfoWindow({
+          content: iwContent,
+          maxWidth: 320,
+        });
+        window.custom_marker_infowindows[id][index] = infowindow;
+      } else {
+        window.custom_marker_infowindows[id][index] = {
+          open: function (opts) {
+            var anchor = (opts && opts.anchor) || marker;
+            if (data.mapAdapter && typeof data.mapAdapter.openInfoWindow === "function") {
+              data.mapAdapter.openInfoWindow((markerData && markerData.id) || index, iwContent, anchor);
+            } else if (anchor && typeof anchor.openPopup === "function") {
+              anchor.openPopup();
+            }
+          },
+          close: function () {
+            if (marker && typeof marker.closePopup === "function") {
+              marker.closePopup();
+            }
+          }
+        };
+      }
+
+      var openIW = function () {
+        self.closeAllInfoWindows(id);
+        if (data.mapAdapter && typeof data.mapAdapter.openInfoWindow === "function") {
+          data.mapAdapter.openInfoWindow(markerData.id || index, iwContent, marker);
+        } else if (infowindow) {
+          infowindow.open({ anchor: marker, shouldFocus: false });
+        }
+      };
 
       // Auto-open infowindow if configured
       if (markerData.show_desc_by_default === "1") {
-        self.closeAllInfoWindows(id);
-        infowindow.open({ anchor: marker, shouldFocus: false });
+        openIW();
       }
 
       // Handle marker click behavior
       if (markerData.have_marker_link === "1") {
         // If marker has a link, navigate to it on click
-        marker.addListener("click", function () {
+        var onMarkerClick = function () {
           var target =
             markerData.marker_link_new_tab === "1" ? "_blank" : "_self";
           window.open(markerData.marker_link, target);
-        });
+        };
+        if (marker && marker.addListener) {
+          marker.addListener("click", onMarkerClick);
+        } else if (marker && marker.on) {
+          marker.on("click", onMarkerClick);
+        }
       } else {
         // If no link, always open infowindow on click (regardless of show_desc_by_default)
-        marker.addListener("click", function () {
-          self.closeAllInfoWindows(id);
-          infowindow.open({ anchor: marker, shouldFocus: false });
-        });
+        if (marker && marker.addListener) {
+          marker.addListener("click", openIW);
+        } else if (marker && marker.on) {
+          marker.on("click", openIW);
+        }
       }
     },
 
@@ -400,15 +615,29 @@
 
       var dirLink = "";
       if (data.config.enable_direction_link) {
-        var dirAddr = (markerData.address || markerData.lat_lng).replace(
+        var dirAddr = (markerData.address || markerData.lat_lng || "").replace(
           /'/g,
           "&#39;"
         );
+        var dirLat = "";
+        var dirLng = "";
+        if (markerData.lat !== undefined && markerData.lng !== undefined) {
+          dirLat = markerData.lat;
+          dirLng = markerData.lng;
+        } else if (markerData.lat_lng) {
+          var mCoords = String(markerData.lat_lng).split(",");
+          dirLat = mCoords[0] || "";
+          dirLng = mCoords[1] || "";
+        }
         dirLink =
           '<br><a href="#" class="wgm-get-dir-link wgm-dir-link-' +
           id +
           '" data-addr="' +
           dirAddr +
+          '" data-lat="' +
+          dirLat +
+          '" data-lng="' +
+          dirLng +
           '" style="display:inline-block;margin-top:5px;font-size:13px;">' +
           data.i18n.get_directions +
           "</a>";
@@ -433,13 +662,97 @@
     },
 
     closeAllInfoWindows: function (id) {
+      var data = this.instances[id];
+      if (data && data.mapAdapter && typeof data.mapAdapter.closeAllInfoWindows === "function") {
+        data.mapAdapter.closeAllInfoWindows();
+      }
       if (
         window.custom_marker_infowindows &&
         window.custom_marker_infowindows[id]
       ) {
         window.custom_marker_infowindows[id].forEach(function (iw) {
-          if (iw) iw.close();
+          if (iw && typeof iw.close === "function") iw.close();
         });
+      }
+    },
+
+    /**
+     * Universal marker focus handler (pans, zooms, and opens infowindow/popup across all engines)
+     *
+     * @param {string|number} id Map instance ID
+     * @param {number} idx Marker index in custom_markers
+     * @param {Object} options Optional settings { zoom, bounce, skipInfoWindow }
+     */
+    focusMarker: function (id, idx, options) {
+      var self = this;
+      var data = this.instances[id];
+      if (!data || !window.custom_markers || !window.custom_markers[id]) return;
+      var markerObj = window.custom_markers[id][idx];
+      if (!markerObj) return;
+
+      var lat = null, lng = null;
+      if (typeof markerObj.getLatLng === "function") {
+        var ll = markerObj.getLatLng();
+        lat = ll.lat;
+        lng = ll.lng;
+      } else if (typeof markerObj.getPosition === "function") {
+        var pos = markerObj.getPosition();
+        if (pos) {
+          lat = typeof pos.lat === "function" ? pos.lat() : pos.lat;
+          lng = typeof pos.lng === "function" ? pos.lng() : pos.lng;
+        }
+      }
+
+      if ((lat === null || lng === null || isNaN(lat) || isNaN(lng)) && markerObj.wgm_data) {
+        var coords = markerObj.wgm_data.lat_lng ? String(markerObj.wgm_data.lat_lng).split(",") : [markerObj.wgm_data.lat, markerObj.wgm_data.lng];
+        lat = parseFloat(coords[0]);
+        lng = parseFloat(coords[1]);
+      }
+
+      if (lat === null || lng === null || isNaN(lat) || isNaN(lng)) return;
+
+      var targetZoom = (options && options.zoom) || 15;
+
+      // 1. Pan and zoom via map adapter or native map instance atomically
+      if (data.mapAdapter && typeof data.mapAdapter.setView === "function") {
+        data.mapAdapter.setView(lat, lng, targetZoom);
+      } else if (data.mapAdapter && typeof data.mapAdapter.setCenter === "function") {
+        data.mapAdapter.setCenter(lat, lng, targetZoom);
+      } else if (data.map) {
+        if (typeof data.map.setView === "function") {
+          data.map.setView([lat, lng], targetZoom, { animate: true });
+        } else if (typeof data.map.panTo === "function") {
+          try {
+            data.map.panTo([lat, lng]);
+          } catch (e1) {
+            try {
+              data.map.panTo(new google.maps.LatLng(lat, lng));
+            } catch (e2) {}
+          }
+          if (typeof data.map.setZoom === "function") data.map.setZoom(targetZoom);
+        }
+      }
+
+      // Optional bounce animation on Google Maps
+      if (options && options.bounce && markerObj.setAnimation && typeof google !== "undefined" && google.maps && google.maps.Animation) {
+        markerObj.setAnimation(google.maps.Animation.BOUNCE);
+        setTimeout(function () {
+          markerObj.setAnimation(null);
+        }, 700);
+      }
+
+      // 2. Open infowindow / popup unless specifically skipped
+      if (!options || !options.skipInfoWindow) {
+        self.closeAllInfoWindows(id);
+        var iwContent = self.getInfoWindowContent(id, markerObj.wgm_data || {});
+        if (data.mapAdapter && typeof data.mapAdapter.openInfoWindow === "function") {
+          data.mapAdapter.openInfoWindow((markerObj.wgm_data && markerObj.wgm_data.id) || idx, iwContent, markerObj);
+        } else if (typeof markerObj.openPopup === "function") {
+          markerObj.openPopup();
+        } else if (window.custom_marker_infowindows && window.custom_marker_infowindows[id] && window.custom_marker_infowindows[id][idx]) {
+          var iw = window.custom_marker_infowindows[id][idx];
+          if (typeof iw.open === "function") iw.open({ anchor: markerObj, shouldFocus: false });
+        }
       }
     },
 
@@ -478,9 +791,14 @@
         $(mapWrapper).after(controlDiv);
         $(controlDiv).show();
       } else {
-        data.map.controls[google.maps.ControlPosition.TOP_CENTER].push(
-          controlDiv
-        );
+        if (data.map && data.map.controls && typeof google !== "undefined" && google.maps && google.maps.ControlPosition) {
+          data.map.controls[google.maps.ControlPosition.TOP_CENTER].push(
+            controlDiv
+          );
+        } else {
+          $(mapWrapper).prepend(controlDiv);
+          $(controlDiv).css({ position: "absolute", top: "10px", left: "50%", transform: "translateX(-50%)", "z-index": 1000 });
+        }
         $(controlDiv).show();
       }
 
@@ -551,11 +869,40 @@
         $(window).on("resize", adjustWidth);
       }
 
-      google.maps.event.addListenerOnce(data.map, "idle", adjustWidth);
+      if (typeof google !== "undefined" && google.maps && google.maps.event) {
+        google.maps.event.addListenerOnce(data.map, "idle", adjustWidth);
+      } else if (data.map && typeof data.map.once === "function") {
+        data.map.once("load", adjustWidth);
+      }
 
-      if (locInput.length && typeof google.maps.places !== "undefined") {
-        var autocomplete = new google.maps.places.Autocomplete(locInput[0]);
-        autocomplete.bindTo("bounds", data.map);
+      if (locInput.length) {
+        var isAzureEngine = data.engine === "azure" || data.engine === "azure_maps";
+        var isLeafletEngine = data.engine && data.engine.indexOf("leaflet") !== -1;
+        var geocoderProvider = data.geocoder || (window.wgm_l && window.wgm_l.engine_config && window.wgm_l.engine_config.active_geocoder) || "google";
+        if (isLeafletEngine && geocoderProvider === "google") {
+          geocoderProvider = (data.engine === "leaflet_locationiq") ? "locationiq" : "nominatim";
+        } else if (isAzureEngine && geocoderProvider === "google") {
+          geocoderProvider = "azure";
+        }
+        var geocoderAdapter = window.wgm_engine_factory ? window.wgm_engine_factory.createGeocoder(geocoderProvider) : null;
+        if (geocoderAdapter && typeof geocoderAdapter.initAutocomplete === "function") {
+          geocoderAdapter.initAutocomplete(locInput[0], { bounds: (data.map && typeof data.map.getBounds === "function") ? data.map.getBounds() : undefined }, function (place) {
+            if (place && place.lat !== undefined && place.lng !== undefined) {
+              var pLat = typeof place.lat === "function" ? place.lat() : place.lat;
+              var pLng = typeof place.lng === "function" ? place.lng() : place.lng;
+              locInput.attr("data-lat", pLat).attr("data-lng", pLng);
+            }
+          });
+        } else if (typeof google !== "undefined" && google.maps && google.maps.places) {
+          var autocomplete = new google.maps.places.Autocomplete(locInput[0]);
+          autocomplete.bindTo("bounds", data.map);
+          autocomplete.addListener("place_changed", function () {
+            var p = autocomplete.getPlace();
+            if (p && p.geometry && p.geometry.location) {
+              locInput.attr("data-lat", p.geometry.location.lat()).attr("data-lng", p.geometry.location.lng());
+            }
+          });
+        }
       }
 
       var getDistance = function (lat1, lon1, lat2, lon2) {
@@ -580,34 +927,70 @@
       ) {
         var markers = window.custom_markers[id] || [];
         var filteredData = [];
-        var bounds = new google.maps.LatLngBounds();
+        var isGoogleEngine = (!data.mapAdapter || data.engine === "google_maps");
+        var bounds = (isGoogleEngine && typeof google !== "undefined" && google.maps && google.maps.LatLngBounds) ? new google.maps.LatLngBounds() : null;
         var hasVisible = false;
         var hasLocation = centerLat !== null && centerLng !== null;
 
-        if (searchCircle) searchCircle.setMap(null);
-        if (window["wgm_center_marker_" + id])
-          window["wgm_center_marker_" + id].setMap(null);
+        if (searchCircle) {
+          if (data.mapAdapter && typeof data.mapAdapter.removeCircle === "function") {
+            data.mapAdapter.removeCircle();
+          } else if (searchCircle.setMap) {
+            searchCircle.setMap(null);
+          }
+          searchCircle = null;
+        }
+        if (window["wgm_center_marker_" + id]) {
+          var cm = window["wgm_center_marker_" + id];
+          if (typeof cm.setMap === "function") {
+            cm.setMap(null);
+          } else if (typeof cm.remove === "function") {
+            cm.remove();
+          } else if (typeof cm.setVisible === "function") {
+            cm.setVisible(false);
+          }
+          window["wgm_center_marker_" + id] = null;
+        }
 
         if (hasLocation) {
           if (radius) {
-            searchCircle = new google.maps.Circle({
-              strokeColor: data.circle.stroke_color,
-              strokeOpacity: data.circle.stroke_opacity,
-              strokeWeight: data.circle.stroke_weight,
-              fillColor: data.circle.fill_color,
-              fillOpacity: data.circle.fill_opacity,
-              map: data.map,
-              center: { lat: centerLat, lng: centerLng },
-              radius: radius * 1000,
-            });
+            if (data.mapAdapter && typeof data.mapAdapter.drawCircle === "function") {
+              searchCircle = data.mapAdapter.drawCircle(centerLat, centerLng, radius, {
+                stroke_color: data.circle.stroke_color,
+                stroke_opacity: data.circle.stroke_opacity,
+                stroke_weight: data.circle.stroke_weight,
+                fill_color: data.circle.fill_color,
+                fill_opacity: data.circle.fill_opacity,
+              });
+            } else if (typeof google !== "undefined" && google.maps && google.maps.Circle) {
+              searchCircle = new google.maps.Circle({
+                strokeColor: data.circle.stroke_color,
+                strokeOpacity: data.circle.stroke_opacity,
+                strokeWeight: data.circle.stroke_weight,
+                fillColor: data.circle.fill_color,
+                fillOpacity: data.circle.fill_opacity,
+                map: data.map,
+                center: { lat: centerLat, lng: centerLng },
+                radius: radius * 1000,
+              });
+            }
           }
           if (data.config.show_center_icon) {
-            window["wgm_center_marker_" + id] = new google.maps.Marker({
-              position: { lat: centerLat, lng: centerLng },
-              map: data.map,
-              title: "Search Center",
-              icon: "https://maps.google.com/mapfiles/ms/icons/blue-dot.png",
-            });
+            if (data.mapAdapter && typeof data.mapAdapter.addMarker === "function") {
+              window["wgm_center_marker_" + id] = data.mapAdapter.addMarker({
+                lat: centerLat,
+                lng: centerLng,
+                marker_name: "Search Center",
+                icon: "https://maps.google.com/mapfiles/ms/icons/blue-dot.png",
+              });
+            } else if (typeof google !== "undefined" && google.maps && google.maps.Marker) {
+              window["wgm_center_marker_" + id] = new google.maps.Marker({
+                position: new google.maps.LatLng(centerLat, centerLng),
+                map: data.map,
+                title: "Search Center",
+                icon: "https://maps.google.com/mapfiles/ms/icons/blue-dot.png",
+              });
+            }
           }
         }
 
@@ -618,12 +1001,14 @@
           var distVal = 0;
 
           if (hasLocation) {
-            var mLatLng = m.getPosition();
+            var mLatLng = m.getPosition ? m.getPosition() : (m.getLatLng ? m.getLatLng() : null);
+            var mLat = mLatLng ? (typeof mLatLng.lat === "function" ? mLatLng.lat() : mLatLng.lat) : parseFloat(d.lat || 0);
+            var mLng = mLatLng ? (typeof mLatLng.lng === "function" ? mLatLng.lng() : mLatLng.lng) : parseFloat(d.lng || 0);
             var distKm = getDistance(
               centerLat,
               centerLng,
-              mLatLng.lat(),
-              mLatLng.lng()
+              mLat,
+              mLng
             );
             if (radius && distKm > radius) isVisible = false;
 
@@ -680,10 +1065,21 @@
             }
           }
 
-          m.setVisible(isVisible);
+          if (typeof m.setVisible === "function") {
+            m.setVisible(isVisible);
+          }
           if (isVisible) {
             filteredData.push(d);
-            bounds.extend(m.getPosition());
+            if (bounds && m.getPosition) {
+              var pos = m.getPosition();
+              if (pos) {
+                var pLat = typeof pos.lat === "function" ? pos.lat() : pos.lat;
+                var pLng = typeof pos.lng === "function" ? pos.lng() : pos.lng;
+                if (!isNaN(pLat) && !isNaN(pLng) && typeof google !== "undefined" && google.maps && typeof google.maps.LatLng === "function") {
+                  bounds.extend(new google.maps.LatLng(Number(pLat), Number(pLng)));
+                }
+              }
+            }
             hasVisible = true;
           }
         });
@@ -700,11 +1096,17 @@
 
         if (hasVisible) {
           notFoundMsg.removeClass("wgm-show");
-          if (hasLocation && radius) {
+          if (hasLocation && radius && searchCircle && typeof searchCircle.getBounds === "function" && typeof data.map.fitBounds === "function") {
             data.map.fitBounds(searchCircle.getBounds());
-          } else {
+          } else if (data.mapAdapter && typeof data.mapAdapter.fitBounds === "function") {
+            var visibleMarkers = markers.filter(function (m) {
+              return m.getVisible ? m.getVisible() : true;
+            });
+            data.mapAdapter.fitBounds(visibleMarkers);
+            if (data.map && data.map.getZoom && data.map.getZoom() > 15) data.map.setZoom(15);
+          } else if (bounds && data.map && typeof data.map.fitBounds === "function") {
             data.map.fitBounds(bounds);
-            if (data.map.getZoom() > 15) data.map.setZoom(15);
+            if (data.map.getZoom && data.map.getZoom() > 15) data.map.setZoom(15);
           }
         } else {
           notFoundMsg.addClass("wgm-show");
@@ -724,8 +1126,16 @@
           }, 8000);
 
           if (hasLocation) {
-            data.map.setCenter({ lat: centerLat, lng: centerLng });
-            data.map.setZoom(10);
+            if (data.mapAdapter && typeof data.mapAdapter.setCenter === "function") {
+              data.mapAdapter.setCenter(centerLat, centerLng, 10);
+            } else if (data.map) {
+              if (typeof data.map.setCenter === "function") {
+                data.map.setCenter({ lat: centerLat, lng: centerLng });
+              }
+              if (typeof data.map.setZoom === "function") {
+                data.map.setZoom(10);
+              }
+            }
           }
         }
       };
@@ -743,17 +1153,50 @@
             : null;
 
         if (loc) {
+          // Check if coordinates were already resolved via autocomplete selection
+          var preLat = locInput.length ? parseFloat(locInput.attr("data-lat")) : NaN;
+          var preLng = locInput.length ? parseFloat(locInput.attr("data-lng")) : NaN;
+          if (!isNaN(preLat) && !isNaN(preLng)) {
+            updateMapAndList(preLat, preLng, rad, key, cat);
+            return;
+          }
+
           spinner.show();
-          var geocoder = new google.maps.Geocoder();
-          geocoder.geocode({ address: loc }, function (results, status) {
+          var isAzureEngine = data.engine === "azure" || data.engine === "azure_maps";
+          var isLeafletEngine = data.engine && data.engine.indexOf("leaflet") !== -1;
+          var geocoderProvider = data.geocoder || (window.wgm_l && window.wgm_l.engine_config && window.wgm_l.engine_config.active_geocoder) || "google";
+          if (isLeafletEngine && geocoderProvider === "google") {
+            geocoderProvider = (data.engine === "leaflet_locationiq") ? "locationiq" : "nominatim";
+          } else if (isAzureEngine && geocoderProvider === "google") {
+            geocoderProvider = "azure";
+          }
+          var geocoderAdapter = window.wgm_engine_factory ? window.wgm_engine_factory.createGeocoder(geocoderProvider) : null;
+
+          if (geocoderAdapter && typeof geocoderAdapter.geocode === "function") {
+            geocoderAdapter.geocode(loc, function (res, status) {
+              spinner.hide();
+              if (status === "OK" && res) {
+                var resLat = typeof res.lat === "function" ? res.lat() : res.lat;
+                var resLng = typeof res.lng === "function" ? res.lng() : res.lng;
+                updateMapAndList(parseFloat(resLat), parseFloat(resLng), rad, key, cat);
+              } else {
+                alert("Geocode was not successful: " + (status || "Unknown error"));
+              }
+            });
+          } else if (typeof google !== "undefined" && google.maps && google.maps.Geocoder) {
+            var geocoder = new google.maps.Geocoder();
+            geocoder.geocode({ address: loc }, function (results, status) {
+              spinner.hide();
+              if (status === "OK" && results && results[0]) {
+                var pos = results[0].geometry.location;
+                updateMapAndList(pos.lat(), pos.lng(), rad, key, cat);
+              } else {
+                alert("Geocode was not successful: " + (status || "Unknown error"));
+              }
+            });
+          } else {
             spinner.hide();
-            if (status === "OK") {
-              var pos = results[0].geometry.location;
-              updateMapAndList(pos.lat(), pos.lng(), rad, key, cat);
-            } else {
-              alert("Geocode was not successful: " + status);
-            }
-          });
+          }
         } else {
           updateMapAndList(null, null, null, key, cat);
         }
@@ -779,7 +1222,12 @@
       };
 
       // Monitor input changes
-      if (locInput.length) locInput.on("input", toggleClearBtn);
+      if (locInput.length) {
+        locInput.on("input", function () {
+          locInput.removeAttr("data-lat").removeAttr("data-lng");
+          toggleClearBtn();
+        });
+      }
       if (keyInput.length) keyInput.on("input", toggleClearBtn);
       if (radSelect.length) radSelect.on("change", toggleClearBtn);
       if (catInput.length) catInput.on("change", toggleClearBtn);
@@ -790,7 +1238,7 @@
       // Clear button click handler
       clearBtn.on("click", function () {
         // Clear all inputs
-        if (locInput.length) locInput.val("");
+        if (locInput.length) locInput.val("").removeAttr("data-lat").removeAttr("data-lng");
         if (keyInput.length) keyInput.val("");
         if (radSelect.length) radSelect.val("");
         if (catInput.length) catInput.val("");
@@ -801,14 +1249,32 @@
         clearBtn.hide();
 
         // Remove search circle and center marker
-        if (searchCircle) searchCircle.setMap(null);
-        if (window["wgm_center_marker_" + id])
-          window["wgm_center_marker_" + id].setMap(null);
+        if (searchCircle) {
+          if (data.mapAdapter && typeof data.mapAdapter.removeCircle === "function") {
+            data.mapAdapter.removeCircle();
+          } else if (searchCircle.setMap) {
+            searchCircle.setMap(null);
+          }
+          searchCircle = null;
+        }
+        if (window["wgm_center_marker_" + id]) {
+          var cm = window["wgm_center_marker_" + id];
+          if (typeof cm.setMap === "function") {
+            cm.setMap(null);
+          } else if (typeof cm.remove === "function") {
+            cm.remove();
+          } else if (typeof cm.setVisible === "function") {
+            cm.setVisible(false);
+          }
+          window["wgm_center_marker_" + id] = null;
+        }
 
         // Reset all markers to visible
         var markers = window.custom_markers[id] || [];
         markers.forEach(function (m) {
-          m.setVisible(true);
+          if (typeof m.setVisible === "function") {
+            m.setVisible(true);
+          }
         });
 
         // Hide not found message
@@ -824,11 +1290,17 @@
 
         // Fit bounds to show all markers
         if (markers.length > 0) {
-          var bounds = new google.maps.LatLngBounds();
-          markers.forEach(function (m) {
-            bounds.extend(m.getPosition());
-          });
-          data.map.fitBounds(bounds);
+          if (data.mapAdapter && typeof data.mapAdapter.fitBounds === "function") {
+            data.mapAdapter.fitBounds(markers);
+          } else if (typeof google !== "undefined" && google.maps && google.maps.LatLngBounds) {
+            var bounds = new google.maps.LatLngBounds();
+            markers.forEach(function (m) {
+              if (m.getPosition && m.getPosition()) bounds.extend(m.getPosition());
+            });
+            if (data.map && typeof data.map.fitBounds === "function") {
+              data.map.fitBounds(bounds);
+            }
+          }
         }
       });
 
@@ -966,19 +1438,44 @@
       var legacyToInput = $("#srm_gmap_to_" + id);
 
       // Define the open directions function for both modern drawer and legacy box
-      window["wgm_open_directions_" + id] = function (destination) {
+      window["wgm_open_directions_" + id] = function (destination, destCoords) {
+        var lat = null, lng = null;
+        if (destCoords) {
+          if (typeof destCoords === "object" && destCoords.lat !== undefined && destCoords.lng !== undefined) {
+            lat = typeof destCoords.lat === "function" ? destCoords.lat() : destCoords.lat;
+            lng = typeof destCoords.lng === "function" ? destCoords.lng() : destCoords.lng;
+          } else if (typeof destCoords === "string" && destCoords.indexOf(",") !== -1) {
+            var parts = destCoords.split(",");
+            lat = parseFloat(parts[0]);
+            lng = parseFloat(parts[1]);
+          }
+        }
+        lat = parseFloat(lat);
+        lng = parseFloat(lng);
+        var hasValidCoords = !isNaN(lat) && !isNaN(lng);
+
         if (drawer.length) {
           // Modern drawer exists
           var toInput = $("#wgm_dir_to_" + id);
           var fromInput = $("#wgm_dir_from_" + id);
           var toggleBtn = $("#wgm_drawer_toggle_" + id);
-          toInput.val(destination);
+          toInput.val(destination || "");
+          if (hasValidCoords) {
+            toInput.attr("data-lat", lat).attr("data-lng", lng);
+          } else {
+            toInput.removeAttr("data-lat").removeAttr("data-lng");
+          }
           drawer.addClass("active");
           toggleBtn.fadeOut(200);
           fromInput.focus();
         } else if (legacyToInput.length) {
           // Legacy direction box exists
-          legacyToInput.val(destination);
+          legacyToInput.val(destination || "");
+          if (hasValidCoords) {
+            legacyToInput.attr("data-lat", lat).attr("data-lng", lng);
+          } else {
+            legacyToInput.removeAttr("data-lat").removeAttr("data-lng");
+          }
           legacyFromInput.focus();
           // Scroll to the legacy direction box
           $("html, body").animate(
@@ -989,6 +1486,15 @@
             },
             500
           );
+        } else {
+          // Direct fallback to Google Maps directions
+          var destStr = destination ? String(destination).trim() : "";
+          if (!destStr && hasValidCoords) {
+            destStr = lat + "," + lng;
+          }
+          if (destStr) {
+            window.open("https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(destStr), "_blank");
+          }
         }
       };
 
@@ -996,7 +1502,11 @@
       $(document).on("click", ".wgm-dir-link-" + id, function (e) {
         e.preventDefault();
         self.closeAllInfoWindows(id);
-        window["wgm_open_directions_" + id]($(this).data("addr"));
+        var addr = $(this).data("addr");
+        var lat = $(this).data("lat") || $(this).attr("data-lat");
+        var lng = $(this).data("lng") || $(this).attr("data-lng");
+        var coords = (lat && lng) ? { lat: parseFloat(lat), lng: parseFloat(lng) } : null;
+        window["wgm_open_directions_" + id](addr, coords);
       });
 
       $(document).on(
@@ -1005,11 +1515,33 @@
         function (e) {
           e.preventDefault();
           var idx = $(this).data("idx");
-          var m = window.custom_markers[id][idx];
-          if (m)
-            window["wgm_open_directions_" + id](
-              m.wgm_data.address || m.wgm_data.lat_lng
-            );
+          var m = (window.custom_markers && window.custom_markers[id]) ? window.custom_markers[id][idx] : null;
+          var coords = null;
+          var address = "";
+          if (m) {
+            address = (m.wgm_data && m.wgm_data.address) ? m.wgm_data.address : "";
+            if (m.getLatLng && typeof m.getLatLng === "function") {
+              var ll = m.getLatLng();
+              coords = { lat: ll.lat, lng: ll.lng };
+            } else if (m.getPosition && typeof m.getPosition === "function") {
+              var pos = m.getPosition();
+              coords = { lat: typeof pos.lat === "function" ? pos.lat() : pos.lat, lng: typeof pos.lng === "function" ? pos.lng() : pos.lng };
+            } else if (m.wgm_data && m.wgm_data.lat_lng) {
+              var parts = m.wgm_data.lat_lng.split(",");
+              coords = { lat: parseFloat(parts[0]), lng: parseFloat(parts[1]) };
+            }
+            if (!address && m.wgm_data && m.wgm_data.lat_lng) {
+              address = m.wgm_data.lat_lng;
+            }
+          } else {
+            var btnLat = $(this).data("lat") || $(this).attr("data-lat");
+            var btnLng = $(this).data("lng") || $(this).attr("data-lng");
+            if (btnLat && btnLng) {
+              coords = { lat: parseFloat(btnLat), lng: parseFloat(btnLng) };
+            }
+            address = $(this).data("addr") || $(this).attr("data-addr") || "";
+          }
+          window["wgm_open_directions_" + id](address, coords);
         }
       );
 
@@ -1027,12 +1559,28 @@
       var travelMode = "DRIVING";
       var resultsPanel = $("#wgm_dir_results_" + id);
 
-      var directionsService = new google.maps.DirectionsService();
-      var directionsRenderer = new google.maps.DirectionsRenderer({
-        map: data.map,
-        suppressMarkers: false,
-        panel: resultsPanel[0],
-      });
+      var isLeafletEngine = (data.engine && (data.engine.indexOf("leaflet_") === 0 || data.engine === "custom_tile"));
+      var isAzureEngine = (data.engine === "azure_maps");
+
+      var defaultDir = isLeafletEngine ? (data.engine === "leaflet_locationiq" ? "locationiq" : "osrm") : (isAzureEngine ? "azure" : "google");
+      var dirProvider = data.directions || defaultDir;
+      if (isLeafletEngine && dirProvider === "google") {
+        dirProvider = (data.engine === "leaflet_locationiq") ? "locationiq" : "osrm";
+      } else if (isAzureEngine && dirProvider === "google") {
+        dirProvider = "azure";
+      }
+      var routerAdapter = window.wgm_engine_factory ? window.wgm_engine_factory.createRouter(dirProvider) : null;
+      var directionsRenderer = null;
+
+      if (routerAdapter && typeof routerAdapter.createRenderer === "function") {
+        directionsRenderer = routerAdapter.createRenderer(data.map, resultsPanel[0], { suppressMarkers: false });
+      } else if (typeof google !== "undefined" && google.maps && google.maps.DirectionsRenderer) {
+        directionsRenderer = new google.maps.DirectionsRenderer({
+          map: data.map,
+          suppressMarkers: false,
+          panel: resultsPanel[0],
+        });
+      }
 
       toggleBtn.on("click", function () {
         drawer.addClass("active");
@@ -1041,25 +1589,83 @@
       drawer.find(".wgm-drawer-close").on("click", function () {
         drawer.removeClass("active");
         toggleBtn.fadeIn(200);
-        directionsRenderer.setDirections({ routes: [] });
+        if (directionsRenderer && typeof directionsRenderer.setDirections === "function") {
+          directionsRenderer.setDirections({ routes: [] });
+        }
         resultsPanel.empty().removeClass("active");
       });
 
-      if (typeof google.maps.places !== "undefined") {
-        new google.maps.places.Autocomplete(fromInput[0]).bindTo(
-          "bounds",
-          data.map
-        );
-        new google.maps.places.Autocomplete(toInput[0]).bindTo(
-          "bounds",
-          data.map
-        );
+      var defaultGeo = isLeafletEngine ? (data.engine === "leaflet_locationiq" ? "locationiq" : "nominatim") : (isAzureEngine ? "azure" : "google");
+      var geocoderProvider = data.geocoder || defaultGeo;
+      if (isLeafletEngine && geocoderProvider === "google") {
+        geocoderProvider = (data.engine === "leaflet_locationiq") ? "locationiq" : "nominatim";
+      } else if (isAzureEngine && geocoderProvider === "google") {
+        geocoderProvider = "azure";
       }
+      var geocoderAdapter = window.wgm_engine_factory ? window.wgm_engine_factory.createGeocoder(geocoderProvider) : null;
+
+      var onFromSelected = function (place) {
+        if (place && place.lat !== undefined && place.lng !== undefined) {
+          var pLat = typeof place.lat === "function" ? place.lat() : place.lat;
+          var pLng = typeof place.lng === "function" ? place.lng() : place.lng;
+          fromInput.attr("data-lat", pLat).attr("data-lng", pLng);
+        }
+      };
+      var onToSelected = function (place) {
+        if (place && place.lat !== undefined && place.lng !== undefined) {
+          var pLat = typeof place.lat === "function" ? place.lat() : place.lat;
+          var pLng = typeof place.lng === "function" ? place.lng() : place.lng;
+          toInput.attr("data-lat", pLat).attr("data-lng", pLng);
+        }
+      };
+
+      if (geocoderAdapter && typeof geocoderAdapter.initAutocomplete === "function") {
+        geocoderAdapter.initAutocomplete(fromInput[0], { bounds: (data.map && typeof data.map.getBounds === "function") ? data.map.getBounds() : undefined }, onFromSelected);
+        geocoderAdapter.initAutocomplete(toInput[0], { bounds: (data.map && typeof data.map.getBounds === "function") ? data.map.getBounds() : undefined }, onToSelected);
+      } else if (typeof google !== "undefined" && google.maps && google.maps.places) {
+        var fromAuto = new google.maps.places.Autocomplete(fromInput[0]);
+        fromAuto.bindTo("bounds", data.map);
+        fromAuto.addListener("place_changed", function () {
+          var p = fromAuto.getPlace();
+          if (p && p.geometry && p.geometry.location) {
+            fromInput.attr("data-lat", p.geometry.location.lat()).attr("data-lng", p.geometry.location.lng());
+          }
+        });
+
+        var toAuto = new google.maps.places.Autocomplete(toInput[0]);
+        toAuto.bindTo("bounds", data.map);
+        toAuto.addListener("place_changed", function () {
+          var p = toAuto.getPlace();
+          if (p && p.geometry && p.geometry.location) {
+            toInput.attr("data-lat", p.geometry.location.lat()).attr("data-lng", p.geometry.location.lng());
+          }
+        });
+      }
+
+      fromInput.on("input", function () {
+        $(this).removeAttr("data-lat").removeAttr("data-lng");
+      });
+      toInput.on("input", function () {
+        $(this).removeAttr("data-lat").removeAttr("data-lng");
+      });
 
       drawer.find(".wgm-travel-btn").on("click", function () {
         drawer.find(".wgm-travel-btn").removeClass("active");
         $(this).addClass("active");
-        travelMode = $(this).data("mode");
+        var m = $(this).data("mode");
+        if (m === "CYCLING" || m === "bike" || m === "bicycle") m = "BICYCLING";
+        travelMode = m;
+        // Live re-routing if both origin and destination have values
+        if (fromInput.val().trim() && toInput.val().trim()) {
+          goBtn.trigger("click");
+        }
+      });
+
+      // Live re-routing when avoidance preferences change
+      drawer.find(".wgm-avoid-tolls, .wgm-avoid-highways, .wgm-avoid-ferries").on("change", function () {
+        if (fromInput.val().trim() && toInput.val().trim()) {
+          goBtn.trigger("click");
+        }
       });
 
       drawer.find(".wgm-dir-adv-toggle").on("click", function () {
@@ -1074,52 +1680,93 @@
           wpId +
           '">' +
           '<div class="wgm-dir-field-wrap">' +
-          '<input type="text" class="wgm-dir-input wgm-waypoint-input" placeholder="' +
-          data.i18n.via +
+          '<input type="text" class="wgm-dir-input wgm-waypoint-input" autocomplete="chrome-off" data-lpignore="true" data-form-type="other" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="' +
+          ((data.i18n && data.i18n.via) ? data.i18n.via : "Via...") +
           '">' +
           '<button type="button" class="wgm-remove-waypoint-btn" title="' +
-          data.i18n.remove_waypoint +
+          ((data.i18n && data.i18n.remove_waypoint) ? data.i18n.remove_waypoint : "Remove waypoint") +
           '">' +
           '<svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"></path></svg>' +
           "</button>" +
           "</div>" +
           "</div>";
         waypointsContainer.append(html);
-        if (typeof google.maps.places !== "undefined") {
-          new google.maps.places.Autocomplete(
-            waypointsContainer.find("#" + wpId + " input")[0]
-          ).bindTo("bounds", data.map);
+        var wpInputEl = waypointsContainer.find("#" + wpId + " input")[0];
+        if (geocoderAdapter && typeof geocoderAdapter.initAutocomplete === "function") {
+          geocoderAdapter.initAutocomplete(wpInputEl, {
+            bounds: (data.map && typeof data.map.getBounds === "function") ? data.map.getBounds() : undefined,
+            onPlaceSelected: function (place) {
+              if (place) {
+                var wLat = (place.geometry && place.geometry.location && typeof place.geometry.location.lat === "function")
+                  ? place.geometry.location.lat()
+                  : (place.lat !== undefined ? place.lat : (place.geometry && place.geometry.location && place.geometry.location.lat));
+                var wLng = (place.geometry && place.geometry.location && typeof place.geometry.location.lng === "function")
+                  ? place.geometry.location.lng()
+                  : (place.lng !== undefined ? place.lng : (place.geometry && place.geometry.location && place.geometry.location.lng));
+                if (wLat !== undefined && wLng !== undefined) {
+                  $(wpInputEl).attr("data-lat", wLat).attr("data-lng", wLng);
+                }
+              }
+            }
+          });
+        } else if (typeof google !== "undefined" && google.maps && google.maps.places) {
+          var wpAuto = new google.maps.places.Autocomplete(wpInputEl);
+          wpAuto.bindTo("bounds", data.map);
+          wpAuto.addListener("place_changed", function () {
+            var pl = wpAuto.getPlace();
+            if (pl && pl.geometry && pl.geometry.location) {
+              $(wpInputEl).attr("data-lat", pl.geometry.location.lat()).attr("data-lng", pl.geometry.location.lng());
+            }
+          });
         }
+        $(wpInputEl).on("input", function () {
+          $(this).removeAttr("data-lat").removeAttr("data-lng");
+        });
         $("#" + wpId + " .wgm-remove-waypoint-btn").on("click", function () {
           $("#" + wpId).remove();
+          if (fromInput.val().trim() && toInput.val().trim()) {
+            goBtn.trigger("click");
+          }
         });
       });
 
       drawer.find(".wgm-current-loc-btn").on("click", function () {
         var btn = $(this);
-        var targetInput = btn.siblings("input");
+        var targetInput = btn.closest(".wgm-dir-field-wrap").find("input");
+        if (!targetInput.length) targetInput = btn.siblings("input");
         if (navigator.geolocation) {
           btn.css("opacity", "0.5");
           navigator.geolocation.getCurrentPosition(
             function (position) {
               btn.css("opacity", "1");
-              var geocoder = new google.maps.Geocoder();
-              geocoder.geocode(
-                {
-                  location: {
-                    lat: position.coords.latitude,
-                    lng: position.coords.longitude,
+              targetInput.attr("data-lat", position.coords.latitude).attr("data-lng", position.coords.longitude);
+              var coordStr = position.coords.latitude.toFixed(6) + ", " + position.coords.longitude.toFixed(6);
+              if (geocoderAdapter && typeof geocoderAdapter.reverseGeocode === "function") {
+                geocoderAdapter.reverseGeocode(position.coords.latitude, position.coords.longitude, function (addr) {
+                  targetInput.val(addr || coordStr).trigger("change");
+                  targetInput.attr("data-lat", position.coords.latitude).attr("data-lng", position.coords.longitude);
+                });
+              } else if (typeof google !== "undefined" && google.maps && google.maps.Geocoder) {
+                var geocoder = new google.maps.Geocoder();
+                geocoder.geocode(
+                  {
+                    location: {
+                      lat: position.coords.latitude,
+                      lng: position.coords.longitude,
+                    },
                   },
-                },
-                function (results, status) {
-                  if (status === "OK" && results[0])
-                    targetInput.val(results[0].formatted_address);
-                  else
-                    targetInput.val(
-                      position.coords.latitude + "," + position.coords.longitude
-                    );
-                }
-              );
+                  function (results, status) {
+                    if (status === "OK" && results && results[0])
+                      targetInput.val(results[0].formatted_address).trigger("change");
+                    else
+                      targetInput.val(coordStr).trigger("change");
+                    targetInput.attr("data-lat", position.coords.latitude).attr("data-lng", position.coords.longitude);
+                  }
+                );
+              } else {
+                targetInput.val(coordStr).trigger("change");
+                targetInput.attr("data-lat", position.coords.latitude).attr("data-lng", position.coords.longitude);
+              }
             },
             function (error) {
               btn.css("opacity", "1");
@@ -1150,25 +1797,89 @@
           return;
         }
 
+        var originLat = parseFloat(fromInput.attr("data-lat"));
+        var originLng = parseFloat(fromInput.attr("data-lng"));
+        var originReq = origin;
+        if (!isNaN(originLat) && !isNaN(originLng)) {
+          originReq = { lat: originLat, lng: originLng, address: origin };
+        }
+
+        var destLat = parseFloat(toInput.attr("data-lat"));
+        var destLng = parseFloat(toInput.attr("data-lng"));
+        var destReq = destination;
+        if (!isNaN(destLat) && !isNaN(destLng)) {
+          destReq = { lat: destLat, lng: destLng, address: destination };
+        }
+
+        drawer.addClass("wgm-dir-loading");
+        goBtn.addClass("wgm-loading");
+        drawer.find(".wgm-travel-btn.active").addClass("wgm-loading");
+
+        var removeLoading = function () {
+          drawer.removeClass("wgm-dir-loading");
+          goBtn.removeClass("wgm-loading");
+          drawer.find(".wgm-travel-btn").removeClass("wgm-loading");
+        };
+
+        var rawMode = (travelMode || "DRIVING").toUpperCase();
+        var modeKey = "DRIVING";
+        if (rawMode === "BICYCLING" || rawMode === "CYCLING" || rawMode === "BIKE" || rawMode === "BICYCLE") {
+          modeKey = "BICYCLING";
+        } else if (rawMode === "WALKING" || rawMode === "FOOT" || rawMode === "PEDESTRIAN") {
+          modeKey = "WALKING";
+        } else if (rawMode === "TRANSIT" || rawMode === "BUS" || rawMode === "TRAIN") {
+          modeKey = "TRANSIT";
+        }
+
+        var travelModeVal = (typeof google !== "undefined" && google.maps && google.maps.TravelMode && google.maps.TravelMode[modeKey])
+          ? google.maps.TravelMode[modeKey]
+          : modeKey;
+
         var request = {
-          origin: origin,
-          destination: destination,
+          origin: originReq,
+          destination: destReq,
           waypoints: waypoints,
           optimizeWaypoints: true,
-          travelMode: google.maps.TravelMode[travelMode],
+          travelMode: travelModeVal,
           avoidTolls: drawer.find(".wgm-avoid-tolls").is(":checked"),
           avoidHighways: drawer.find(".wgm-avoid-highways").is(":checked"),
           avoidFerries: drawer.find(".wgm-avoid-ferries").is(":checked"),
         };
 
-        directionsService.route(request, function (result, status) {
-          if (status == "OK") {
-            directionsRenderer.setDirections(result);
-            resultsPanel.addClass("active");
-          } else {
-            alert("Directions request failed: " + status);
-          }
-        });
+        if (routerAdapter && typeof routerAdapter.route === "function") {
+          routerAdapter.route(request, function (result, status) {
+            removeLoading();
+            if (status === "OK" && result) {
+              if (directionsRenderer && typeof directionsRenderer.setDirections === "function") {
+                directionsRenderer.setDirections(result);
+              }
+              resultsPanel.addClass("active");
+            } else {
+              if (status === "ZERO_RESULTS_BICYCLING") {
+                alert("Google Maps cycling directions are not available in this region. Please select Driving or Walking mode.");
+              } else {
+                alert("Directions request failed: " + status);
+              }
+            }
+          });
+        } else if (typeof google !== "undefined" && google.maps && google.maps.DirectionsService) {
+          var directionsService = new google.maps.DirectionsService();
+          directionsService.route(request, function (result, status) {
+            removeLoading();
+            if (status == "OK") {
+              if (directionsRenderer) directionsRenderer.setDirections(result);
+              resultsPanel.addClass("active");
+            } else {
+              if (status === "ZERO_RESULTS_BICYCLING") {
+                alert("Google Maps cycling directions are not available in this region. Please select Driving or Walking mode.");
+              } else {
+                alert("Directions request failed: " + status);
+              }
+            }
+          });
+        } else {
+          removeLoading();
+        }
       });
 
       this.initLegacyDirections(id);
@@ -1177,77 +1888,155 @@
     initLegacyDirections: function (id) {
       var data = this.instances[id];
       var legacySubmit = $("#wp_gmap_submit_" + id);
-      var directionsService = new google.maps.DirectionsService();
 
       if (legacySubmit.length) {
-        var legacyRenderer = new google.maps.DirectionsRenderer({
-          map: data.map,
-          panel: document.getElementById("wp_gmap_directions_" + id),
-        });
+        var isLeafletEngine = (data.engine && (data.engine.indexOf("leaflet_") === 0 || data.engine === "custom_tile"));
+        var isAzureEngine = (data.engine === "azure_maps");
+
+        var defaultDir = isLeafletEngine ? (data.engine === "leaflet_locationiq" ? "locationiq" : "osrm") : (isAzureEngine ? "azure" : "google");
+        var dirProvider = data.directions || defaultDir;
+        if (isLeafletEngine && dirProvider === "google") {
+          dirProvider = (data.engine === "leaflet_locationiq") ? "locationiq" : "osrm";
+        } else if (isAzureEngine && dirProvider === "google") {
+          dirProvider = "azure";
+        }
+        var routerAdapter = window.wgm_engine_factory ? window.wgm_engine_factory.createRouter(dirProvider) : null;
+        var legacyRenderer = null;
+
+        if (routerAdapter && typeof routerAdapter.createRenderer === "function") {
+          legacyRenderer = routerAdapter.createRenderer(data.map, document.getElementById("wp_gmap_directions_" + id));
+        } else if (typeof google !== "undefined" && google.maps && google.maps.DirectionsRenderer) {
+          legacyRenderer = new google.maps.DirectionsRenderer({
+            map: data.map,
+            panel: document.getElementById("wp_gmap_directions_" + id),
+          });
+        }
 
         // Initialize Google Places Autocomplete on inputs (if Places API is available)
         var fromInput = document.getElementById("srm_gmap_from_" + id);
         var toInput = document.getElementById("srm_gmap_to_" + id);
 
-        // Enable autocomplete on legacy direction inputs
-        if (
-          typeof google.maps.places !== "undefined" &&
-          data.options.enable_direction_form_auto_complete
-        ) {
-          if (fromInput) {
-            var fromAutocomplete = new google.maps.places.Autocomplete(
-              fromInput,
-              {
-                fields: ["formatted_address", "geometry", "name"],
-              }
-            );
-            fromAutocomplete.bindTo("bounds", data.map);
-          }
+        var defaultGeo = isLeafletEngine ? (data.engine === "leaflet_locationiq" ? "locationiq" : "nominatim") : (isAzureEngine ? "azure" : "google");
+        var geocoderProvider = data.geocoder || defaultGeo;
+        if (isLeafletEngine && geocoderProvider === "google") {
+          geocoderProvider = (data.engine === "leaflet_locationiq") ? "locationiq" : "nominatim";
+        } else if (isAzureEngine && geocoderProvider === "google") {
+          geocoderProvider = "azure";
+        }
+        var geocoderAdapter = window.wgm_engine_factory ? window.wgm_engine_factory.createGeocoder(geocoderProvider) : null;
 
-          if (toInput) {
-            var toAutocomplete = new google.maps.places.Autocomplete(toInput, {
-              fields: ["formatted_address", "geometry", "name"],
-            });
-            toAutocomplete.bindTo("bounds", data.map);
+        var onLegacyFromSelected = function (place) {
+          if (place && place.lat !== undefined && place.lng !== undefined) {
+            var pLat = typeof place.lat === "function" ? place.lat() : place.lat;
+            var pLng = typeof place.lng === "function" ? place.lng() : place.lng;
+            $(fromInput).attr("data-lat", pLat).attr("data-lng", pLng);
+          }
+        };
+        var onLegacyToSelected = function (place) {
+          if (place && place.lat !== undefined && place.lng !== undefined) {
+            var pLat = typeof place.lat === "function" ? place.lat() : place.lat;
+            var pLng = typeof place.lng === "function" ? place.lng() : place.lng;
+            $(toInput).attr("data-lat", pLat).attr("data-lng", pLng);
+          }
+        };
+
+        // Enable autocomplete on legacy direction inputs
+        if (data.options.enable_direction_form_auto_complete || data.options.enable_direction_form_auto_complete === undefined || data.options.enable_direction_form_auto_complete === "Y") {
+          if (geocoderAdapter && typeof geocoderAdapter.initAutocomplete === "function") {
+            if (fromInput) geocoderAdapter.initAutocomplete(fromInput, { bounds: (data.map && typeof data.map.getBounds === "function") ? data.map.getBounds() : undefined }, onLegacyFromSelected);
+            if (toInput) geocoderAdapter.initAutocomplete(toInput, { bounds: (data.map && typeof data.map.getBounds === "function") ? data.map.getBounds() : undefined }, onLegacyToSelected);
+          } else if (typeof google !== "undefined" && google.maps && google.maps.places) {
+            if (fromInput) {
+              var fromAutocomplete = new google.maps.places.Autocomplete(
+                fromInput,
+                {
+                  fields: ["formatted_address", "geometry", "name"],
+                }
+              );
+              fromAutocomplete.bindTo("bounds", data.map);
+              fromAutocomplete.addListener("place_changed", function () {
+                var p = fromAutocomplete.getPlace();
+                if (p && p.geometry && p.geometry.location) {
+                  $(fromInput).attr("data-lat", p.geometry.location.lat()).attr("data-lng", p.geometry.location.lng());
+                }
+              });
+            }
+
+            if (toInput) {
+              var toAutocomplete = new google.maps.places.Autocomplete(toInput, {
+                fields: ["formatted_address", "geometry", "name"],
+              });
+              toAutocomplete.bindTo("bounds", data.map);
+              toAutocomplete.addListener("place_changed", function () {
+                var p = toAutocomplete.getPlace();
+                if (p && p.geometry && p.geometry.location) {
+                  $(toInput).attr("data-lat", p.geometry.location.lat()).attr("data-lng", p.geometry.location.lng());
+                }
+              });
+            }
           }
         }
 
+        if (fromInput) {
+          $(fromInput).on("input", function () {
+            $(this).removeAttr("data-lat").removeAttr("data-lng");
+          });
+        }
+        if (toInput) {
+          $(toInput).on("input", function () {
+            $(this).removeAttr("data-lat").removeAttr("data-lng");
+          });
+        }
+
         // Travel mode switcher for legacy box
-        $(".wgm-legacy-travel-btn").on("click", function () {
+        $("#wp_gmap_directions_" + id + " .wgm-legacy-travel-btn, .wgm-legacy-travel-btn").on("click", function () {
           $(".wgm-legacy-travel-btn").removeClass("active");
           $(this).addClass("active");
           var mode = $(this).data("mode");
+          if (mode === "CYCLING" || mode === "bike" || mode === "bicycle") mode = "BICYCLING";
           $("#srm_gmap_mode_" + id).val(mode);
+          if ($("#srm_gmap_from_" + id).val().trim() && $("#srm_gmap_to_" + id).val().trim()) {
+            legacySubmit.trigger("click");
+          }
         });
 
         // Location buttons for legacy box
         $(".wgm-legacy-loc-btn").on("click", function () {
           var btn = $(this);
-          var targetInput = btn.siblings("input");
+          var targetInput = btn.closest(".wgm-legacy-field-wrap").find("input");
+          if (!targetInput.length) targetInput = btn.siblings("input");
           if (navigator.geolocation) {
             btn.css("opacity", "0.5");
             navigator.geolocation.getCurrentPosition(
               function (position) {
                 btn.css("opacity", "1");
-                var geocoder = new google.maps.Geocoder();
-                geocoder.geocode(
-                  {
-                    location: {
-                      lat: position.coords.latitude,
-                      lng: position.coords.longitude,
+                targetInput.attr("data-lat", position.coords.latitude).attr("data-lng", position.coords.longitude);
+                var coordStr = position.coords.latitude.toFixed(6) + ", " + position.coords.longitude.toFixed(6);
+                if (geocoderAdapter && typeof geocoderAdapter.reverseGeocode === "function") {
+                  geocoderAdapter.reverseGeocode(position.coords.latitude, position.coords.longitude, function (addr) {
+                    targetInput.val(addr || coordStr).trigger("change");
+                  });
+                } else if (typeof google !== "undefined" && google.maps && google.maps.Geocoder) {
+                  var geocoder = new google.maps.Geocoder();
+                  geocoder.geocode(
+                    {
+                      location: {
+                        lat: position.coords.latitude,
+                        lng: position.coords.longitude,
+                      },
                     },
-                  },
-                  function (results, status) {
-                    if (status === "OK" && results[0])
-                      targetInput.val(results[0].formatted_address);
-                    else
-                      targetInput.val(
-                        position.coords.latitude +
-                          "," +
-                          position.coords.longitude
-                      );
-                  }
-                );
+                    function (results, status) {
+                      if (status === "OK" && results && results[0])
+                        targetInput.val(results[0].formatted_address).trigger("change");
+                      else
+                        targetInput.val(coordStr).trigger("change");
+                      targetInput.attr("data-lat", position.coords.latitude).attr("data-lng", position.coords.longitude);
+                    }
+                  );
+                } else {
+                  targetInput.val(coordStr).trigger("change");
+                  targetInput.attr("data-lat", position.coords.latitude).attr("data-lng", position.coords.longitude);
+                }
               },
               function (error) {
                 btn.css("opacity", "1");
@@ -1274,28 +2063,67 @@
             $("#wp_gmap_results_" + id).hide();
             return;
           }
+
+          var fromLat = parseFloat($("#srm_gmap_from_" + id).attr("data-lat"));
+          var fromLng = parseFloat($("#srm_gmap_from_" + id).attr("data-lng"));
+          var fromReq = from;
+          if (!isNaN(fromLat) && !isNaN(fromLng)) {
+            fromReq = { lat: fromLat, lng: fromLng, address: from };
+          }
+
+          var toLat = parseFloat($("#srm_gmap_to_" + id).attr("data-lat"));
+          var toLng = parseFloat($("#srm_gmap_to_" + id).attr("data-lng"));
+          var toReq = to;
+          if (!isNaN(toLat) && !isNaN(toLng)) {
+            toReq = { lat: toLat, lng: toLng, address: to };
+          }
+
           $("#wp_gmap_loading_" + id).addClass("wgm-show");
-          directionsService.route(
-            {
-              origin: from,
-              destination: to,
-              travelMode: google.maps.DirectionsTravelMode[mode],
-              unitSystem:
-                data.distance_unit_system === "METRIC"
-                  ? google.maps.UnitSystem.METRIC
-                  : google.maps.UnitSystem.IMPERIAL,
-            },
-            function (response, status) {
+
+          if (routerAdapter && typeof routerAdapter.route === "function") {
+            routerAdapter.route({
+              origin: fromReq,
+              destination: toReq,
+              travelMode: mode,
+            }, function (response, status) {
               $("#wp_gmap_loading_" + id).removeClass("wgm-show");
-              if (status === "OK") {
-                legacyRenderer.setDirections(response);
+              if (status === "OK" && response) {
+                if (legacyRenderer && typeof legacyRenderer.setDirections === "function") {
+                  legacyRenderer.setDirections(response);
+                }
                 $("#wp_gmap_results_" + id).show();
               } else {
                 $("#wp_gmap_results_" + id).hide();
                 alert("Directions request failed: " + status);
               }
-            }
-          );
+            });
+          } else if (typeof google !== "undefined" && google.maps && google.maps.DirectionsService) {
+            var directionsService = new google.maps.DirectionsService();
+            var rawLegacyMode = (mode || "DRIVING").toUpperCase();
+            if (rawLegacyMode === "CYCLING" || rawLegacyMode === "BIKE" || rawLegacyMode === "BICYCLE") rawLegacyMode = "BICYCLING";
+            var googleMode = (google.maps.TravelMode && google.maps.TravelMode[rawLegacyMode]) ? google.maps.TravelMode[rawLegacyMode] : rawLegacyMode;
+            directionsService.route(
+              {
+                origin: fromReq,
+                destination: toReq,
+                travelMode: googleMode,
+                unitSystem:
+                  data.distance_unit_system === "METRIC"
+                    ? (google.maps.UnitSystem ? google.maps.UnitSystem.METRIC : 0)
+                    : (google.maps.UnitSystem ? google.maps.UnitSystem.IMPERIAL : 1),
+              },
+              function (response, status) {
+                $("#wp_gmap_loading_" + id).removeClass("wgm-show");
+                if (status === "OK") {
+                  if (legacyRenderer) legacyRenderer.setDirections(response);
+                  $("#wp_gmap_results_" + id).show();
+                } else {
+                  $("#wp_gmap_results_" + id).hide();
+                  alert("Directions request failed: " + status);
+                }
+              }
+            );
+          }
         });
       }
     },

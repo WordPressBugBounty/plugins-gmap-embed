@@ -3,7 +3,7 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 ?>
-<!-- Directions Drawer -->
+<?php // Directions Drawer. ?>
 <div id="wgm_direction_drawer_<?php echo esc_attr($count); ?>" class="wgm-direction-drawer">
     <?php if ($wpgmap_enable_modern_direction == 1): ?>
     <button type="button" id="wgm_drawer_toggle_<?php echo esc_attr($count); ?>" class="wgm-drawer-toggle-btn" title="<?php esc_html_e('Open Directions', 'gmap-embed'); ?>">
@@ -36,7 +36,7 @@ if (!defined('ABSPATH')) {
 
     <div class="wgm-dir-input-group">
         <div class="wgm-dir-field-wrap">
-            <input type="text" id="wgm_dir_from_<?php echo esc_attr($count); ?>" class="wgm-dir-input" placeholder="<?php esc_html_e('Choose start point...', 'gmap-embed'); ?>">
+            <input type="text" id="wgm_dir_from_<?php echo esc_attr($count); ?>" class="wgm-dir-input" autocomplete="chrome-off" data-lpignore="true" data-form-type="other" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="<?php esc_html_e('Choose start point...', 'gmap-embed'); ?>">
             <button type="button" class="wgm-current-loc-btn" title="<?php esc_html_e('Use my location', 'gmap-embed'); ?>">
                 <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3c-.46-4.17-3.77-7.48-7.94-7.94V1h-2v2.06C6.83 3.52 3.52 6.83 3.06 11H1v2h2.06c.46 4.17 3.77 7.48 7.94 7.94V23h2v-2.06c4.17-.46 7.48-3.77 7.94-7.94H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"></path></svg>
             </button>
@@ -47,7 +47,7 @@ if (!defined('ABSPATH')) {
 
     <div class="wgm-dir-input-group">
         <div class="wgm-dir-field-wrap">
-            <input type="text" id="wgm_dir_to_<?php echo esc_attr($count); ?>" class="wgm-dir-input" placeholder="<?php esc_html_e('Choose destination...', 'gmap-embed'); ?>">
+            <input type="text" id="wgm_dir_to_<?php echo esc_attr($count); ?>" class="wgm-dir-input" autocomplete="chrome-off" data-lpignore="true" data-form-type="other" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="<?php esc_html_e('Choose destination...', 'gmap-embed'); ?>">
             <button type="button" class="wgm-current-loc-btn" title="<?php esc_html_e('Use my location', 'gmap-embed'); ?>">
                 <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3c-.46-4.17-3.77-7.48-7.94-7.94V1h-2v2.06C6.83 3.52 3.52 6.83 3.06 11H1v2h2.06c.46 4.17 3.77 7.48 7.94 7.94V23h2v-2.06c4.17-.46 7.48-3.77 7.94-7.94H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"></path></svg>
             </button>
@@ -85,5 +85,5 @@ if (!defined('ABSPATH')) {
     </div>
 
     <div id="wgm_dir_results_<?php echo esc_attr($count); ?>" class="wgm-dir-results-panel"></div>
-    </div> <!-- End .wgm-drawer-content -->
+    </div><?php // End .wgm-drawer-content. ?>
 </div>

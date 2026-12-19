@@ -747,5 +747,172 @@
         reader.readAsText(f);
       });
     }
+
+    // --- Map Engine & Service Providers Visibility Toggles ---
+    function initEngineSettingsToggles() {
+      var $engineSelect = $("#_wgm_map_engine");
+      var $addressSelect = $("#_wgm_address_provider");
+      var $directionsSelect = $("#_wgm_directions_provider");
+
+      if (!$engineSelect.length) return;
+
+      var $customTileRow = $("#_wgm_custom_tile_url").closest("tr");
+      var $stadiaRow = $("#wgm_stadia_settings_fields").closest("tr");
+      var $maptilerRow = $("#wgm_maptiler_settings_fields").closest("tr");
+      var $nominatimRow = $("#_wgm_nominatim_cache_ttl").closest("tr");
+      var $providerKeysRow = $("#wgm_locationiq_key_field").closest("tr");
+      var $azureField = $("#wgm_azure_key_field");
+      var $locationIqField = $("#wgm_locationiq_key_field");
+      var $orsField = $("#wgm_ors_key_field");
+      var $osrmField = $("#wgm_osrm_endpoint_field");
+
+      function updateEngineUI() {
+        var engine = $engineSelect.val();
+        if (engine === "custom_tile") {
+          $customTileRow.show();
+        } else {
+          $customTileRow.hide();
+        }
+
+        if (engine === "leaflet_stadia") {
+          $stadiaRow.show();
+        } else {
+          $stadiaRow.hide();
+        }
+
+        if (engine === "leaflet_maptiler") {
+          $maptilerRow.show();
+        } else {
+          $maptilerRow.hide();
+        }
+
+        var addressProvider = $addressSelect.val();
+        if (addressProvider === "nominatim") {
+          $nominatimRow.show();
+        } else {
+          $nominatimRow.hide();
+        }
+
+        var directionsProvider = $directionsSelect.val();
+        var showAzure = (engine === "azure_maps" || addressProvider === "azure" || directionsProvider === "azure");
+        var showLocationIq = (engine === "leaflet_locationiq" || addressProvider === "locationiq" || directionsProvider === "locationiq");
+        var showOrs = (directionsProvider === "openrouteservice");
+        var showOsrm = (directionsProvider === "osrm");
+
+        $("#wgm_azure_style_wrap").toggle(engine === "azure_maps");
+        $("#wgm_locationiq_style_wrap").toggle(engine === "leaflet_locationiq");
+
+        if (showAzure) {
+          $azureField.show();
+        } else {
+          $azureField.hide();
+        }
+
+        if (showLocationIq) {
+          $locationIqField.show();
+        } else {
+          $locationIqField.hide();
+        }
+
+        if (showOrs) {
+          $orsField.show();
+        } else {
+          $orsField.hide();
+        }
+
+        if (showOsrm) {
+          $osrmField.show();
+        } else {
+          $osrmField.hide();
+        }
+
+        if (showAzure || showLocationIq || showOrs || showOsrm) {
+          $providerKeysRow.show();
+        } else {
+          $providerKeysRow.hide();
+        }
+      }
+
+      $engineSelect.on("change", function () {
+        var engine = $engineSelect.val();
+        if (engine === "azure_maps") {
+          if ($addressSelect.val() === "google" || $addressSelect.val() === "nominatim") {
+            $addressSelect.val("azure");
+          }
+          if ($directionsSelect.val() === "google" || $directionsSelect.val() === "osrm") {
+            $directionsSelect.val("azure");
+          }
+        } else if (engine === "leaflet_locationiq") {
+          if ($addressSelect.val() === "google") {
+            $addressSelect.val("locationiq");
+          }
+          if ($directionsSelect.val() === "google") {
+            $directionsSelect.val("locationiq");
+          }
+        }
+        updateEngineUI();
+      });
+      $addressSelect.on("change", updateEngineUI);
+      $directionsSelect.on("change", updateEngineUI);
+
+      // Test Tile API Key
+      $(document).on("click", ".wgm-test-tile-key", function (e) {
+        e.preventDefault();
+        var $btn = $(this);
+        var provider = $btn.data("provider");
+        var $input = (provider === "stadia")
+          ? $("#_wgm_stadia_api_key")
+          : (provider === "azure"
+            ? $("#_wgm_azure_subscription_key")
+            : ((provider === "locationiq")
+              ? $("#_wgm_locationiq_api_key")
+              : ((provider === "custom_tile") ? $("#_wgm_custom_tile_url") : $("#_wgm_maptiler_api_key"))));
+        var apiKey = $.trim($input.val());
+        var $status = $('.wgm-key-test-status[data-provider="' + provider + '"]');
+
+        if (!apiKey) {
+          var emptyMsg = (provider === "custom_tile") ? "Please enter a Tile or WMS URL first." : "Please enter an API key first.";
+          $status.css("color", "#dc2626").text(emptyMsg);
+          $input.focus();
+          return;
+        }
+
+        $btn.prop("disabled", true);
+        $status.css("color", "#64748b").text("Testing...");
+
+        var nonce = (window.wgm_l && window.wgm_l.nonces && window.wgm_l.nonces.wgm_test_tile_key)
+          ? window.wgm_l.nonces.wgm_test_tile_key
+          : "";
+
+        $.ajax({
+          url: (window.wgm_l && window.wgm_l.ajaxurl) ? window.wgm_l.ajaxurl : ajaxurl,
+          type: "POST",
+          dataType: "json",
+          data: {
+            action: "wgm_test_tile_key",
+            provider: provider,
+            api_key: apiKey,
+            _wpnonce: nonce
+          },
+          success: function (res) {
+            $btn.prop("disabled", false);
+            if (res && res.success) {
+              $status.css("color", "#16a34a").text(res.data.message || "✓ Valid key!");
+            } else {
+              var msg = (res && res.data && res.data.message) ? res.data.message : "✗ Verification failed";
+              $status.css("color", "#dc2626").text(msg);
+            }
+          },
+          error: function (xhr, status, error) {
+            $btn.prop("disabled", false);
+            $status.css("color", "#dc2626").text("✗ Connection error: " + error);
+          }
+        });
+      });
+
+      updateEngineUI();
+    }
+
+    initEngineSettingsToggles();
   });
 })(jQuery);

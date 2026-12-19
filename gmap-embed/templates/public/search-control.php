@@ -3,7 +3,7 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 ?>
-<!-- Advanced Search Control -->
+<?php // Advanced Search Control. ?>
 <?php 
 $gmap_embed_show_search = ($wgm_enable_store_locator == '1' || $wgm_enable_title_search == '1' || $wgm_enable_category_filter == '1');
 if ($gmap_embed_show_search) :
@@ -29,11 +29,9 @@ if ($gmap_embed_show_search) :
                 <button type="button" id="wpgmap_filter_toggle_<?php echo esc_attr($count); ?>" class="wpgmap_search_btn wpgmap_filter_btn" title="<?php esc_html_e('Filter Categories', 'gmap-embed'); ?>">
                     <svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor"><path d="M400-240v-80h160v80H400ZM240-440v-80h480v80H240ZM120-640v-80h720v80H120Z"/></svg>
                 </button>
-                <div id="wpgmap_filter_panel_<?php echo esc_attr($count); ?>" class="wgm-filter-panel-front hidden">
-                    <!-- Categories injected via JS -->
-                </div>
+                <div id="wpgmap_filter_panel_<?php echo esc_attr($count); ?>" class="wgm-filter-panel-front hidden"><?php // Categories injected via JS. ?></div>
             </div>
-            <!-- Hidden input to store selected categories for search logic -->
+            <?php // Hidden input to store selected categories for search logic. ?>
             <input type="hidden" id="wpgmap_search_cat_<?php echo esc_attr($count); ?>" value="" />
         <?php endif; ?>
         
@@ -62,11 +60,11 @@ if ($gmap_embed_show_search) :
             </svg>
         </button>
         
-        <!-- Spinner for geocoding -->
+        <?php // Spinner for geocoding. ?>
         <span id="wpgmap_search_spinner_<?php echo esc_attr($count); ?>" class="wpgmap_search_spinner" style="display:none;"></span>
     </div>
     </div>
-        <!-- Not Found Message -->
+    <?php // Not Found Message. ?>
     <div id="wpgmap_not_found_msg_<?php echo esc_attr($count); ?>" class="wpgmap_not_found_message" style="display:none;">
         <span class="wgm-not-found-text"><?php echo esc_html($wgm_not_found_message); ?></span>
         <span class="wgm-not-found-close" title="<?php esc_attr_e('Close', 'gmap-embed'); ?>" style="cursor:pointer; margin-left:8px;">

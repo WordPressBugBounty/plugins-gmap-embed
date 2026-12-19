@@ -128,18 +128,11 @@
     }
 
     /**
-     * Initializes the Google Map for the admin editor.
+     * Initializes the map for the admin editor.
      * Uses localized data for initial coordinates, type, and zoom.
      */
     var wgm_init_admin_map = function () {
       try {
-        if (
-          typeof google === "undefined" ||
-          typeof google.maps === "undefined"
-        ) {
-          return;
-        }
-
         if (typeof window.wgm_initAutocomplete !== "function") {
           console.warn("wgm_initAutocomplete is not defined.");
           return;
@@ -147,8 +140,8 @@
 
         // Extract configuration from localized data with defaults
         var editData = (window.wgm_l && window.wgm_l.edit_data) || {};
-        var lat = editData.center_lat || 0;
-        var lng = editData.center_lng || 0;
+        var lat = editData.center_lat || 40.7336;
+        var lng = editData.center_lng || -74.0279;
         var type = editData.map_type || "ROADMAP";
         var zoom = editData.map_zoom || 10;
 
@@ -174,8 +167,25 @@
       }
     };
 
-    // Initialize map immediately if Google Maps is already loaded, otherwise queue it
-    if (typeof google === "object" && typeof google.maps === "object") {
+    var getSelectedEngine = function () {
+      var $engineSelect = $("#wpgmap_map_engine");
+      var selected = $engineSelect.length ? $engineSelect.val() : "inherit";
+      if (!selected || selected === "inherit") {
+        selected =
+          (window.wgm_l &&
+            window.wgm_l.engine_config &&
+            window.wgm_l.engine_config.active_engine) ||
+          "google_maps";
+      }
+      return selected;
+    };
+
+    var engine = getSelectedEngine();
+    var isLeaflet = engine.indexOf("leaflet_") === 0 || engine === "custom_tile";
+
+    if (isLeaflet) {
+      wgm_init_admin_map();
+    } else if (typeof google === "object" && typeof google.maps === "object") {
       wgm_init_admin_map();
     } else {
       window.wgm_map_queue = window.wgm_map_queue || [];

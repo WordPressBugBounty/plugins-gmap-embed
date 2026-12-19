@@ -2,7 +2,7 @@
 if (!defined('ABSPATH')) {
     exit;
 }
-// ************* WP Google Map Shortcode ***************
+// ************* Easy Map Builder Shortcode ***************
 if (!function_exists('srm_gmap_embed_shortcode')) {
 
     /**
@@ -34,5 +34,5 @@ if (!function_exists('srm_gmap_embed_shortcode')) {
     }
 }
 
-// ******* Defining Shortcode for WP Google Map
+// ******* Defining Shortcode for Easy Map Builder
 add_shortcode('gmap-embed', 'srm_gmap_embed_shortcode');

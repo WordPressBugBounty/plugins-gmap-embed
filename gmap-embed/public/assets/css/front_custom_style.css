@@ -535,7 +535,7 @@
   border: 1px solid #dadce0 !important;
   border-radius: 8px !important;
   transition: border-color 0.2s !important;
-  overflow: hidden !important;
+  overflow: visible !important;
   box-sizing: border-box !important;
 }
 
@@ -2039,12 +2039,14 @@
 .wgm-direction-drawer {
   position: absolute;
   top: 0;
-  bottom: 0;
+  bottom: auto;
+  height: var(--wgm-map-height, 100%);
+  max-height: 100%;
   left: calc(var(--wgm-drawer-width, 300px) * -1); /* Hidden initially */
   width: var(--wgm-drawer-width, 300px);
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(10px);
-  z-index: 1000;
+  z-index: 1005 !important;
   box-shadow: 2px 0 15px rgba(0, 0, 0, 0.1);
   transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   overflow: visible;
@@ -2056,6 +2058,18 @@
 
 .wgm-direction-drawer.active {
   left: 0;
+}
+
+.wgm-direction-drawer:not(.active) .wgm-drawer-content {
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear 0.3s;
+}
+
+.wgm-direction-drawer.active .wgm-drawer-content {
+  visibility: visible;
+  pointer-events: auto;
+  transition: visibility 0s linear 0s;
 }
 
 .wgm-drawer-close {
@@ -2124,7 +2138,7 @@
   left: 100% !important;
   top: 80px !important;
   transform: none !important;
-  z-index: 1001 !important;
+  z-index: 1006 !important;
   background: var(--wgm-white) !important;
   border: 1px solid var(--wgm-border-color) !important;
   border-left: 1px solid var(--wgm-white) !important;
@@ -2217,10 +2231,53 @@
   font-weight: bold !important;
 }
 
+.wgm-travel-btn.wgm-loading {
+  position: relative !important;
+  opacity: 0.65 !important;
+  pointer-events: none !important;
+}
+
+.wgm-dir-go-btn.wgm-loading {
+  position: relative !important;
+  opacity: 0.75 !important;
+  pointer-events: none !important;
+}
+
+.wgm-transit-notice {
+  box-sizing: border-box !important;
+  background: #e8f0fe !important;
+  border-left: 4px solid #1a73e8 !important;
+  padding: 8px 12px !important;
+  margin: 8px 0 !important;
+  border-radius: 4px !important;
+  font-size: 12px !important;
+  color: #174ea6 !important;
+  line-height: 1.4 !important;
+}
+
+.wgm-transit-notice a {
+  color: #1a73e8 !important;
+  font-weight: 600 !important;
+  text-decoration: underline !important;
+}
+
+.wgm-transit-notice a:hover {
+  color: #174ea6 !important;
+}
+
 /* Direction Inputs */
 .wgm-dir-input-group {
   position: relative !important;
   margin-bottom: 15px !important;
+}
+
+.wgm-dir-input-group:focus-within {
+  z-index: 20 !important;
+}
+
+/* Ensure Google Places autocomplete suggestions render above directions drawer, search bar & sticky theme headers */
+.pac-container {
+  z-index: 1000001 !important;
 }
 
 .wgm-dir-field-wrap {
@@ -2231,7 +2288,7 @@
   border: 1px solid #dadce0 !important;
   border-radius: 8px !important;
   transition: border-color 0.2s !important;
-  overflow: hidden !important;
+  overflow: visible !important;
   box-sizing: border-box !important;
 }
 
@@ -2362,6 +2419,8 @@
 
 .wgm-drawer-content {
   height: 100%;
+  max-height: 100%;
+  box-sizing: border-box;
   overflow-y: auto;
   overflow-x: hidden;
   padding: 20px;
@@ -2704,4 +2763,83 @@
   width: 100% !important;
   height: 100% !important;
   border: 0 !important;
+}
+
+/* ==========================================================================
+   Multi-Map Engine - Cross-Theme Isolation & Reset Rules
+   Ensures consistent map rendering across all WordPress themes (Block, Classic, Astra, Divi, etc.)
+   ========================================================================== */
+
+/* Prevent global theme max-width/height resets from breaking Leaflet tiles */
+.wgm-map-canvas .leaflet-container img,
+.leaflet-container img.leaflet-tile {
+  max-width: none !important;
+  max-height: none !important;
+}
+
+/* Reset theme link styles inside Leaflet popups */
+.leaflet-popup-content a {
+  text-decoration: none;
+  box-shadow: none !important;
+}
+
+/* Responsive popup typography consistency */
+.leaflet-popup-content {
+  margin: 13px 19px;
+  line-height: 1.5;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+}
+
+/* Direction drawer cross-theme box sizing */
+.wgm-directions-panel * {
+  box-sizing: border-box;
+}
+
+/* Prevent aggressive theme link decorations (e.g. underline) from breaking Leaflet zoom buttons */
+.wgm-map-canvas .leaflet-control-zoom a,
+.wgm-map-canvas .leaflet-control-zoom a:hover,
+.wgm-map-canvas .leaflet-control-zoom a:focus,
+.wgm-map-canvas .leaflet-control-zoom a span,
+.leaflet-control-zoom a,
+.leaflet-control-zoom a:hover,
+.leaflet-control-zoom a:focus,
+.leaflet-control-zoom a span {
+  text-decoration: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* Fullscreen control styling for Leaflet */
+.wgm-map-canvas .wgm-leaflet-fullscreen-control,
+.leaflet-container .wgm-leaflet-fullscreen-control {
+  border-radius: 4px;
+  box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+  background: #fff;
+}
+.wgm-map-canvas .wgm-leaflet-fullscreen-control a,
+.leaflet-container .wgm-leaflet-fullscreen-control a {
+  display: block;
+  width: 30px;
+  height: 30px;
+  line-height: 30px;
+  text-align: center;
+  color: #333;
+  text-decoration: none !important;
+  border-bottom: none !important;
+  background-color: #fff;
+  cursor: pointer;
+  border-radius: 4px;
+}
+.wgm-map-canvas .wgm-leaflet-fullscreen-control a:hover,
+.leaflet-container .wgm-leaflet-fullscreen-control a:hover {
+  background-color: #f4f4f4;
+  color: #000;
+  text-decoration: none !important;
+}
+.wgm-leaflet-fullscreen-control svg {
+  vertical-align: middle;
+  width: 16px;
+  height: 16px;
+  fill: #444;
 }

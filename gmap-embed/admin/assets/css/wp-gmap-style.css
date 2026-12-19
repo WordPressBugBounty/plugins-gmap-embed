@@ -183,9 +183,20 @@ ul.wgm_wpgmap_tab {
 /* =========================================
    5. MAP PROPERTIES & SETTINGS LAYOUT
    ========================================= */
+.wgm-map-editor-flex-container {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  width: 100%;
+  margin-top: 15px;
+  position: relative;
+}
+
 .wp-gmap-properties-outer {
-  width: 49%;
-  float: left;
+  flex: 1 1 50%;
+  min-width: 0;
+  width: auto;
+  float: none;
 }
 
 .wp-gmap-properties,
@@ -257,10 +268,149 @@ ul.wgm_wpgmap_tab {
    6. MAP PREVIEW & CONTROLS
    ========================================= */
 .wp-gmap-preview {
-  width: 50%;
-  background-color: var(--wgm-bg-light);
-  margin-left: 1%;
-  float: left;
+  flex: 1 1 48%;
+  max-width: 50%;
+  min-width: 320px;
+  width: auto;
+  float: none;
+  margin-left: 0;
+  position: -webkit-sticky;
+  position: sticky;
+  top: 42px;
+  z-index: 50;
+  overflow: visible;
+  background: var(--wgm-white, #ffffff);
+  border: 1px solid var(--wgm-border-color, #e2e8f0);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03);
+  padding: 16px;
+  box-sizing: border-box;
+}
+
+/* Preview Header */
+.wgm-preview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--wgm-border-color, #e2e8f0);
+}
+
+.wgm-preview-header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.wgm-preview-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #eff6ff;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-radius: 12px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.wgm-preview-badge::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: #2563eb;
+}
+
+.wgm-preview-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Preview Search Bar */
+.wgm-preview-search-wrap {
+  width: 100%;
+  position: relative;
+  margin-bottom: 10px;
+}
+
+.wgm-preview-search-wrap:empty {
+  display: none;
+  margin-bottom: 0;
+}
+
+.wgm-preview-search-wrap #wgm_pac_input {
+  background-color: var(--wgm-white, #ffffff);
+  font-family: var(--wgm-font-family, inherit);
+  font-size: 14px;
+  font-weight: 400;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 38px;
+  padding: 6px 12px;
+  border: 1px solid var(--wgm-border-color, #cbd5e1);
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  margin-left: 0 !important;
+  margin-top: 0 !important;
+  box-sizing: border-box;
+}
+
+.wgm-preview-search-wrap #wgm_pac_input:focus {
+  border-color: var(--wgm-secondary, #2563eb);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+  outline: none;
+}
+
+/* Map Canvas Container */
+#wgm_map {
+  width: 100%;
+  height: 520px;
+  max-height: calc(100vh - 210px);
+  min-height: 340px;
+  border-radius: 6px;
+  border: 1px solid var(--wgm-border-color, #e2e8f0);
+  position: relative;
+  transition: height 0.2s ease;
+}
+
+/* Preview Footer & Action Bar */
+.wgm-preview-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  width: 100%;
+  padding-top: 12px;
+  margin-top: 10px;
+  border-top: 1px solid var(--wgm-border-color, #e2e8f0);
+}
+
+.wgm-preview-footer .spinner {
+  margin: 0 !important;
+  float: none !important;
+}
+
+.wgm-preview-footer #wp-gmap-embed-update {
+  font-weight: 600;
+  padding: 6px 16px;
+  height: auto;
+  min-height: 34px;
 }
 
 /* Safeguard admin map preview tiles, controls, and Street View Pegman */
@@ -1327,4 +1477,113 @@ ul.wgm_wpgmap_tab {
   width: 100%;
   height: 100%;
   border: 0;
+}
+
+/* Multi-Engine Admin Map Preview & Controls Styling */
+.leaflet-control-zoom a,
+.leaflet-control-zoom a:hover,
+.leaflet-control-zoom a:focus,
+.leaflet-control-zoom a span {
+  text-decoration: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+/* In-canvas Leaflet preview search box container */
+.wgm-leaflet-search-control {
+  margin-top: 10px !important;
+  margin-left: 10px !important;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3) !important;
+  border-radius: 4px !important;
+  background: #fff;
+}
+.wgm-leaflet-search-control input#wgm_pac_input {
+  box-sizing: border-box;
+  border: 1px solid transparent !important;
+  width: 320px !important;
+  max-width: 90vw !important;
+  height: 38px !important;
+  padding: 0 12px !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  font-size: 14px !important;
+  outline: none !important;
+  text-overflow: ellipsis !important;
+  background: #fff !important;
+  color: #333 !important;
+}
+
+/* In-canvas Azure preview search box container */
+.wgm-azure-search-control input#wgm_pac_input {
+  box-sizing: border-box;
+  border: 1px solid transparent !important;
+  width: 320px !important;
+  max-width: 90vw !important;
+  height: 38px !important;
+  padding: 0 12px !important;
+  border-radius: 4px !important;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.3) !important;
+  font-size: 14px !important;
+  outline: none !important;
+  text-overflow: ellipsis !important;
+  background: #fff !important;
+  color: #333 !important;
+}
+
+/* Dynamic Engine-Specific Row Transitions */
+.wgm-google-only-row,
+.wgm-google-and-azure-row {
+  transition: opacity 0.25s ease, max-height 0.25s ease;
+}
+
+/* Fullscreen Control Styling for Admin Preview (Leaflet & Azure Maps) */
+.wgm-leaflet-fullscreen-control,
+.wgm-azure-fullscreen-control {
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  margin: 10px !important;
+  border: none !important;
+}
+
+.wgm-leaflet-fullscreen-control .wgm-fullscreen-btn,
+.wgm-azure-fullscreen-btn {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 32px !important;
+  height: 32px !important;
+  background: #ffffff !important;
+  border: none !important;
+  border-radius: 4px !important;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1) !important;
+  cursor: pointer !important;
+  color: #333333 !important;
+  text-decoration: none !important;
+  transition: background 0.15s ease, color 0.15s ease !important;
+}
+
+.wgm-leaflet-fullscreen-control .wgm-fullscreen-btn:hover,
+.wgm-azure-fullscreen-btn:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+.wgm-leaflet-fullscreen-control .wgm-fullscreen-btn svg,
+.wgm-azure-fullscreen-btn svg {
+  width: 18px !important;
+  height: 18px !important;
+  fill: currentColor !important;
+}
+.wgm-engine-badge-notice {
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  color: #166534;
+  border-radius: 4px;
+  padding: 8px 12px;
+  margin: 10px 0;
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }

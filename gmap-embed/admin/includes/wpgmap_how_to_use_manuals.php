@@ -5,17 +5,17 @@
 	<li>
 		<a href="<?php echo esc_url('https://wpgooglemap.com/documentation/how-to-add-google-map-in-your-wordpress-pageblock-editor?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=documentation&utm_content=admin-support-how-to-use-link'); ?>"
 			target="_blank"><i
-				class="fa fa-link"></i><?php esc_html_e('How to add Google Map in Page (Block Editor)?', 'gmap-embed'); ?></a>
+				class="fa fa-link"></i><?php esc_html_e('How to add a Map in Page (Block Editor)?', 'gmap-embed'); ?></a>
 	</li>
 	<li>
 		<a href="<?php echo esc_url('https://wpgooglemap.com/documentation/how-to-add-google-map-in-your-wordpress-post?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=documentation&utm_content=admin-support-how-to-use-link'); ?>"
 			target="_blank"><i
-				class="fa fa-link"></i><?php esc_html_e('How to add Google Map in Post (Block Editor)?', 'gmap-embed'); ?></a>
+				class="fa fa-link"></i><?php esc_html_e('How to add a Map in Post (Block Editor)?', 'gmap-embed'); ?></a>
 	</li>
 	<li>
 		<a href="<?php echo esc_url('https://wpgooglemap.com/documentation/how-to-add-google-map-in-sidebar-as-widget-new-widget-editor-from-wordpress-5-8?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=documentation&utm_content=admin-support-how-to-use-link'); ?>"
 			target="_blank"><i
-				class="fa fa-link"></i><?php esc_html_e('How to add Google Map in Sidebar as widget?', 'gmap-embed'); ?></a>
+				class="fa fa-link"></i><?php esc_html_e('How to add a Map in Sidebar as widget?', 'gmap-embed'); ?></a>
 	</li>
 	<li>
 		<a href="<?php echo esc_url('https://wpgooglemap.com/documentation/how-to-add-custom-css-and-javascript?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=documentation&utm_content=admin-support-how-to-use-link'); ?>"

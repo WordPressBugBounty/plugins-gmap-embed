@@ -176,7 +176,7 @@ $wpgmap_map_id = isset($_GET['id']) ? intval(sanitize_text_field(wp_unslash($_GE
     <tr>
         <td>
             <label for="wpgmap_marker_address"><b><?php esc_html_e('Address', 'gmap-embed'); ?></b></label><br />
-            <input id="wpgmap_marker_address" name="wpgmap_marker_address" type="text" class="regular-text">
+            <input id="wpgmap_marker_address" name="wpgmap_marker_address" type="text" class="regular-text" autocomplete="chrome-off" data-lpignore="true" data-form-type="other" autocorrect="off" autocapitalize="off" spellcheck="false">
         </td>
     </tr>
 

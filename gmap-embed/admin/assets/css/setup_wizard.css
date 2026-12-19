@@ -368,3 +368,140 @@ button #wgm_next , button #wgm_save {
 .wgm_w_60{
 	min-width: 60%;
 }
+
+/* Multi-Engine Selection Cards */
+.wgm_engine_cards_wrap {
+	display: flex;
+	gap: 20px;
+	justify-content: center;
+	margin: 20px 0 10px;
+	flex-wrap: wrap;
+}
+
+.wgm_engine_card {
+	flex: 1 1 380px;
+	max-width: 440px;
+	border: 2px solid #e0d9d9;
+	border-radius: 8px;
+	padding: 24px 20px;
+	background: #ffffff;
+	cursor: pointer;
+	position: relative;
+	transition: all 0.25s ease-in-out;
+	text-align: left;
+	box-sizing: border-box;
+}
+
+.wgm_engine_card:hover {
+	border-color: #32c896;
+	box-shadow: 0 4px 14px rgba(50, 200, 150, 0.12);
+	transform: translateY(-2px);
+}
+
+.wgm_engine_card.active {
+	border-color: #32c896;
+	background: #f7fdfa;
+	box-shadow: 0 4px 16px rgba(50, 200, 150, 0.2);
+}
+
+.wgm_engine_card_badge {
+	display: inline-block;
+	padding: 4px 10px;
+	border-radius: 4px;
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.5px;
+	margin-bottom: 12px;
+}
+
+.wgm_badge_free {
+	background: #e8f8f0;
+	color: #27ae60;
+}
+
+.wgm_badge_google {
+	background: #eef4fe;
+	color: #1a73e8;
+}
+
+.wgm_badge_stadia {
+	background: #f3e8ff;
+	color: #7e22ce;
+}
+
+.wgm_badge_maptiler {
+	background: #ffedd5;
+	color: #c2410c;
+}
+
+.wgm_engine_card_header {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+.wgm_engine_card_title h3 {
+	margin: 0 0 2px 0;
+	font-size: 18px;
+	font-weight: 600;
+	color: #06142F;
+}
+
+.wgm_engine_card_subtitle {
+	font-size: 12px;
+	color: #666;
+}
+
+.wgm_engine_card_body p {
+	font-size: 13px;
+	line-height: 1.5;
+	color: #4e4362;
+	margin-bottom: 14px;
+}
+
+.wgm_engine_feature_list {
+	list-style: none;
+	padding: 0;
+	margin: 0;
+}
+
+.wgm_engine_feature_list li {
+	font-size: 12px;
+	color: #555;
+	margin-bottom: 6px;
+	border: none;
+	background: transparent;
+	padding: 0;
+	text-align: left;
+}
+
+.wgm_engine_feature_list li i {
+	color: #27ae60;
+	margin-right: 6px;
+}
+
+.wgm_engine_note {
+	display: inline-block;
+	padding: 8px 16px;
+	background: #eef8f3;
+	color: #1b7e4b;
+	border-radius: 20px;
+	font-size: 13px;
+	font-weight: 500;
+}
+
+/* Three steps progress bar */
+.wgm_setup_wizard_steps.wgm_three {
+	margin: 0 15%;
+}
+.wgm_setup_wizard_steps.wgm_three[data-step="0"]::before {
+	width: 20%;
+}
+.wgm_setup_wizard_steps.wgm_three[data-step="1"]::before {
+	width: 58%;
+}
+.wgm_setup_wizard_steps.wgm_three[data-step="2"]::before {
+	width: 100%;
+}

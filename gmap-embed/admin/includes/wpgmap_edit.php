@@ -53,7 +53,8 @@ list($gmap_embed_admin_center_lat, $gmap_embed_admin_center_lng) = explode(',', 
 
             <input id="wpgmap_map_id" name="wpgmap_map_id" value="<?php echo esc_attr($gmap_embed_admin_map_id); ?>"
                 type="hidden" />
-            <div class="wp-gmap-properties-outer">
+            <div class="wgm-map-editor-flex-container">
+                <div class="wp-gmap-properties-outer">
                 <div class="wgm_wpgmap_tab">
                     <ul class="wgm_wpgmap_tab">
                         <li class="active" id="wp-gmap-properties">General</li>
@@ -126,7 +127,115 @@ list($gmap_embed_admin_center_lat, $gmap_embed_admin_center_lng) = explode(',', 
 
                         <tr>
                             <td>
-                                <label><b><?php esc_html_e('Map Type', 'gmap-embed'); ?></b></label><br />
+                                <label for="wpgmap_map_engine"><b><?php esc_html_e('Map Engine', 'gmap-embed'); ?></b></label><br />
+                                <?php $current_map_engine = isset($gmap_embed_admin_single_map->wpgmap_map_engine) ? $gmap_embed_admin_single_map->wpgmap_map_engine : 'inherit'; ?>
+                                <select id="wpgmap_map_engine" class="regular-text">
+                                    <option value="inherit" <?php selected($current_map_engine, 'inherit'); ?>>
+                                        <?php esc_html_e('Use Global Setting (Default)', 'gmap-embed'); ?>
+                                    </option>
+                                    <option value="google_maps" <?php selected($current_map_engine, 'google_maps'); ?>>
+                                        <?php esc_html_e('Google Maps', 'gmap-embed'); ?>
+                                    </option>
+                                    <option value="leaflet_openfreemap" <?php selected(in_array($current_map_engine, array('leaflet_openfreemap', 'leaflet_osm'), true), true); ?>>
+                                        <?php esc_html_e('OpenStreetMap / Leaflet (Free, No API Key)', 'gmap-embed'); ?>
+                                    </option>
+                                    <option value="leaflet_stadia" <?php selected($current_map_engine, 'leaflet_stadia'); ?>>
+                                        <?php esc_html_e('Stadia Maps (Leaflet - API Key Required)', 'gmap-embed'); ?>
+                                    </option>
+                                    <option value="leaflet_maptiler" <?php selected($current_map_engine, 'leaflet_maptiler'); ?>>
+                                        <?php esc_html_e('MapTiler (Leaflet - API Key Required)', 'gmap-embed'); ?>
+                                    </option>
+                                    <option value="leaflet_locationiq" <?php selected($current_map_engine, 'leaflet_locationiq'); ?>>
+                                        <?php esc_html_e('LocationIQ (Leaflet - 1-Token Full Suite)', 'gmap-embed'); ?>
+                                    </option>
+                                    <option value="azure_maps" <?php selected($current_map_engine, 'azure_maps'); ?>>
+                                        <?php esc_html_e('Microsoft Azure Maps (Enterprise)', 'gmap-embed'); ?>
+                                    </option>
+                                    <option value="custom_tile" <?php selected($current_map_engine, 'custom_tile'); ?>>
+                                        <?php esc_html_e('Custom Tile Server (Leaflet)', 'gmap-embed'); ?>
+                                    </option>
+                                </select>
+                                <?php
+                                $stadia_styles = \WGMSRM\Engines\Leaflet\TileProvider::getStadiaStyles();
+                                $current_stadia_style = isset($gmap_embed_admin_single_map->wpgmap_stadia_style) ? $gmap_embed_admin_single_map->wpgmap_stadia_style : '';
+                                ?>
+                                <div id="wgm_stadia_style_row" style="margin-top: 10px; display: none;">
+                                    <label for="wpgmap_stadia_style"><b><?php esc_html_e('Stadia Map Style Override', 'gmap-embed'); ?></b></label><br />
+                                    <select id="wpgmap_stadia_style" class="regular-text">
+                                        <option value="" <?php selected($current_stadia_style, ''); ?>>
+                                            <?php esc_html_e('Use Global Setting Default', 'gmap-embed'); ?>
+                                        </option>
+                                        <?php foreach ($stadia_styles as $val => $label) : ?>
+                                            <option value="<?php echo esc_attr($val); ?>" <?php selected($current_stadia_style, $val); ?>>
+                                                <?php echo esc_html($label); ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <?php
+                                $maptiler_styles = \WGMSRM\Engines\Leaflet\TileProvider::getMapTilerStyles();
+                                $current_maptiler_style = isset($gmap_embed_admin_single_map->wpgmap_maptiler_style) ? $gmap_embed_admin_single_map->wpgmap_maptiler_style : '';
+                                ?>
+                                <div id="wgm_maptiler_style_row" style="margin-top: 10px; display: none;">
+                                    <label for="wpgmap_maptiler_style"><b><?php esc_html_e('MapTiler Map Style Override', 'gmap-embed'); ?></b></label><br />
+                                    <select id="wpgmap_maptiler_style" class="regular-text">
+                                        <option value="" <?php selected($current_maptiler_style, ''); ?>>
+                                            <?php esc_html_e('Use Global Setting Default', 'gmap-embed'); ?>
+                                        </option>
+                                        <?php foreach ($maptiler_styles as $val => $label) : ?>
+                                            <option value="<?php echo esc_attr($val); ?>" <?php selected($current_maptiler_style, $val); ?>>
+                                                <?php echo esc_html($label); ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <?php
+                                $locationiq_styles = \WGMSRM\Engines\Leaflet\TileProvider::getLocationIQStyles();
+                                $current_locationiq_style = isset($gmap_embed_admin_single_map->wpgmap_locationiq_style) ? $gmap_embed_admin_single_map->wpgmap_locationiq_style : '';
+                                ?>
+                                <div id="wgm_locationiq_style_row" style="margin-top: 10px; display: none;">
+                                    <label for="wpgmap_locationiq_style"><b><?php esc_html_e('LocationIQ Map Style Override', 'gmap-embed'); ?></b></label><br />
+                                    <select id="wpgmap_locationiq_style" class="regular-text">
+                                        <option value="" <?php selected($current_locationiq_style, ''); ?>>
+                                            <?php esc_html_e('Use Global Setting Default', 'gmap-embed'); ?>
+                                        </option>
+                                        <?php foreach ($locationiq_styles as $val => $label) : ?>
+                                            <option value="<?php echo esc_attr($val); ?>" <?php selected($current_locationiq_style, $val); ?>>
+                                                <?php echo esc_html($label); ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+
+                                <?php
+                                $azure_styles = \WGMSRM\Engines\Azure\AzureEngine::getAzureStyles();
+                                $current_azure_style = isset($gmap_embed_admin_single_map->wpgmap_azure_style) ? $gmap_embed_admin_single_map->wpgmap_azure_style : '';
+                                ?>
+                                <div id="wgm_azure_style_row" style="margin-top: 10px; display: none;">
+                                    <label for="wpgmap_azure_style"><b><?php esc_html_e('Azure Maps Style Override', 'gmap-embed'); ?></b></label><br />
+                                    <select id="wpgmap_azure_style" class="regular-text">
+                                        <option value="" <?php selected($current_azure_style, ''); ?>>
+                                            <?php esc_html_e('Use Global Setting Default', 'gmap-embed'); ?>
+                                        </option>
+                                        <?php foreach ($azure_styles as $val => $label) : ?>
+                                            <option value="<?php echo esc_attr($val); ?>" <?php selected($current_azure_style, $val); ?>>
+                                                <?php echo esc_html($label); ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <p class="description">
+                                    <?php esc_html_e('Choose which map engine renders this specific map, or inherit the global default setting.', 'gmap-embed'); ?>
+                                </p>
+                                <div id="wgm_engine_notice" class="wgm-engine-badge-notice" style="display:none;"></div>
+                            </td>
+                        </tr>
+
+                        <tr class="wgm-google-only-row">
+                            <td>
+                                <label><b><?php esc_html_e('Map Type', 'gmap-embed'); ?></b> <span class="wgm-badge-tag" style="background:#e0f2fe;color:#0369a1;padding:2px 6px;border-radius:3px;font-size:11px;font-weight:normal;">Google Maps</span></label><br />
                                 <select id="wpgmap_map_type" class="regular-text">
                                     <option <?php echo esc_attr($gmap_embed_admin_single_map->wpgmap_map_type == 'ROADMAP' ? 'selected' : ''); ?>>
                                         ROADMAP
@@ -194,21 +303,17 @@ list($gmap_embed_admin_center_lat, $gmap_embed_admin_center_lng) = explode(',', 
                                 <label for="wpgmap_direction_drawer_width" <?php echo !_wgm_is_premium() ? ' class="wgm_enable_premium" ' : ''; ?>
                                     data-notice="<?php
                                     // translators: %s: Premium version URL.
-                                    echo esc_html(sprintf(__('You need to upgrade to the <a target="_blank" href="%s">Premium</a> Version to <b> Adjust Direction Drawer Width</b>.', 'gmap-embed'), esc_url('https://wpgooglemap.com/pricing?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=upgrade-to-pro&utm_content=edit-map-direction-drawer-width-lock'))); ?>"><?php esc_html_e('Direction drawer width (px)', 'gmap-embed'); ?>
-                                    <b><?php esc_html_e('Direction drawer width (px)', 'gmap-embed'); ?></b>
-                                    <?php echo !_wgm_is_premium() ? '<sup class="wgm-pro-label">' . esc_html__('Pro', 'gmap-embed') . '</sup>' : ''; ?>
-                                    <br />
-                                    <input type="number" id="wpgmap_direction_drawer_width" name="wpgmap_direction_drawer_width"
-                                        value="<?php echo esc_attr(!empty($gmap_embed_admin_single_map->wpgmap_direction_drawer_width) ? $gmap_embed_admin_single_map->wpgmap_direction_drawer_width : '300'); ?>" 
-                                        class="regular-text" <?php echo !_wgm_is_premium() ? 'disabled="disabled"' : ''; ?>
-                                        placeholder="300">
-                                </label>
+                                    echo esc_html(sprintf(__('You need to upgrade to the <a target="_blank" href="%s">Premium</a> Version to <b> Adjust Direction Drawer Width</b>.', 'gmap-embed'), esc_url('https://wpgooglemap.com/pricing?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=upgrade-to-pro&utm_content=edit-map-direction-drawer-width-lock'))); ?>"><b><?php esc_html_e('Direction drawer width (px)', 'gmap-embed'); ?></b><?php echo !_wgm_is_premium() ? '<sup class="wgm-pro-label">' . esc_html__('Pro', 'gmap-embed') . '</sup>' : ''; ?></label><br />
+                                <input type="number" id="wpgmap_direction_drawer_width" name="wpgmap_direction_drawer_width"
+                                    value="<?php echo esc_attr(!empty($gmap_embed_admin_single_map->wpgmap_direction_drawer_width) ? $gmap_embed_admin_single_map->wpgmap_direction_drawer_width : '300'); ?>" 
+                                    class="regular-text" <?php echo !_wgm_is_premium() ? 'disabled="disabled"' : ''; ?>
+                                    placeholder="300">
                             </td>
                         </tr>
-                        <tr>
+                        <tr class="wgm-google-only-row">
                             <td style="padding-top: 9px;">
                                 <label
-                                    for="wpgmap_map_theme"><b><?php esc_html_e('Map Theme Presets', 'gmap-embed'); ?></b>
+                                    for="wpgmap_map_theme"><b><?php esc_html_e('Map Theme Presets', 'gmap-embed'); ?></b> <span class="wgm-badge-tag" style="background:#e0f2fe;color:#0369a1;padding:2px 6px;border-radius:3px;font-size:11px;font-weight:normal;">Google Maps</span>
                                 </label><br />
                                 <?php
                                 require_once WGM_PLUGIN_PATH . 'admin/includes/map_theme_presets.php';
@@ -302,10 +407,25 @@ list($gmap_embed_admin_center_lat, $gmap_embed_admin_center_lng) = explode(',', 
                                     foreach ($gmap_embed_admin_map_controls as $gmap_embed_admin_control_key => $gmap_embed_admin_control_data) {
                                         $gmap_embed_admin_enabled_val = isset($gmap_embed_admin_single_map->{$gmap_embed_admin_control_data['meta_enable']}) ? $gmap_embed_admin_single_map->{$gmap_embed_admin_control_data['meta_enable']} : '';
                                         $gmap_embed_admin_position_val = isset($gmap_embed_admin_single_map->{$gmap_embed_admin_control_data['meta_pos']}) ? $gmap_embed_admin_single_map->{$gmap_embed_admin_control_data['meta_pos']} : '';
+                                        $is_street_view = ($gmap_embed_admin_control_key === 'street_view_control');
+                                        $is_google_and_azure = in_array($gmap_embed_admin_control_key, ['map_type_control', 'rotate_control']);
+                                        $ctrl_row_class = 'wgm-control-setting-row';
+                                        if ($is_street_view) {
+                                            $ctrl_row_class .= ' wgm-google-only-row';
+                                        } elseif ($is_google_and_azure) {
+                                            $ctrl_row_class .= ' wgm-google-and-azure-row';
+                                        }
                                         ?>
-                                        <div class="wgm-control-setting-row">
+                                        <div class="<?php echo esc_attr($ctrl_row_class); ?>">
                                             <div class="wgm-control-main">
-                                                <label class="wgm-control-title"><?php echo esc_html($gmap_embed_admin_control_data['label']); ?></label>
+                                                <label class="wgm-control-title">
+                                                    <?php echo esc_html($gmap_embed_admin_control_data['label']); ?>
+                                                    <?php if ($is_street_view) : ?>
+                                                        <span class="wgm-badge-tag" style="background:#e0f2fe;color:#0369a1;padding:1px 5px;border-radius:3px;font-size:10px;font-weight:normal;margin-left:4px;">Google Maps</span>
+                                                    <?php elseif ($is_google_and_azure) : ?>
+                                                        <span class="wgm-badge-tag" style="background:#e0f2fe;color:#0369a1;padding:1px 5px;border-radius:3px;font-size:10px;font-weight:normal;margin-left:4px;">Google & Azure</span>
+                                                    <?php endif; ?>
+                                                </label>
                                                 <select name="<?php echo esc_attr($gmap_embed_admin_control_data['meta_enable']); ?>" id="<?php echo esc_attr($gmap_embed_admin_control_data['meta_enable']); ?>">
                                                     <option value="" <?php selected($gmap_embed_admin_enabled_val, ''); ?>><?php esc_html_e('Global/Default', 'gmap-embed'); ?></option>
                                                     <option value="1" <?php selected($gmap_embed_admin_enabled_val, '1'); ?>><?php esc_html_e('Enable', 'gmap-embed'); ?></option>
@@ -773,15 +893,23 @@ list($gmap_embed_admin_center_lat, $gmap_embed_admin_center_lng) = explode(',', 
             
 
             <div class="wp-gmap-preview">
-                <h1 id="wpgmap_heading_preview" style="padding: 0px;margin: 0px;">
-                    <?php echo esc_html($gmap_embed_admin_single_map->wpgmap_title); ?>
-                </h1>
-                <input id="wgm_pac_input" class="wgm_controls" type="text"
-                    placeholder="<?php esc_html_e('Search by Address, Zip Code, (Latitude,Longitude)', 'gmap-embed'); ?>" />
+                <div class="wgm-preview-header">
+                    <div class="wgm-preview-header-left">
+                        <span class="wgm-preview-badge"><?php esc_html_e('Live Preview', 'gmap-embed'); ?></span>
+                        <h2 id="wpgmap_heading_preview" class="wgm-preview-title" style="padding: 0px;margin: 0px;">
+                            <?php echo esc_html($gmap_embed_admin_single_map->wpgmap_title); ?>
+                        </h2>
+                    </div>
+                </div>
+                <div class="wgm-preview-search-wrap">
+                    <input id="wgm_pac_input" class="wgm_controls" type="text"
+                        autocomplete="chrome-off" data-lpignore="true" data-form-type="other" autocorrect="off" autocapitalize="off" spellcheck="false"
+                        placeholder="<?php esc_html_e('Search by Address, Zip Code, (Latitude,Longitude)', 'gmap-embed'); ?>" />
+                </div>
                 <!-- Category Filter Toggle Icon -->
 
-<div id="wgm_map" style="height: 520px;"></div>
-                <div class="" style="width: 100%;float:left;text-align: right;margin-bottom: 5px;margin-top: 5px;">
+                <div id="wgm_map" style="height: 520px;"></div>
+                <div class="wgm-preview-footer">
                     <span class="spinner" style="margin: 0 !important;float: none;"></span>
                     <button class="button wgm_btn" style="width: auto;padding: 5px 12px;"
                         id="wp-gmap-embed-update"><?php esc_html_e('Update Map', 'gmap-embed'); ?></button>
@@ -789,4 +917,5 @@ list($gmap_embed_admin_center_lat, $gmap_embed_admin_center_lng) = explode(',', 
             </div>
         </div>
     </div>
+</div>
 </div>

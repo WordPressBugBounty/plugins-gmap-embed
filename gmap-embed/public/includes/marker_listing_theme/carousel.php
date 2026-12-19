@@ -28,25 +28,55 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 <?php wp_enqueue_script('wgm-swiper-js'); ?>
 <script type="text/javascript">
-    jQuery(document).ready(function ($) {
-        var ajaxData_<?php echo esc_attr($count); ?> = {
+(function() {
+    function initCarouselListing_<?php echo esc_attr($count); ?>() {
+        if (typeof jQuery === 'undefined' || typeof Swiper === 'undefined') {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', function() {
+                    setTimeout(initCarouselListing_<?php echo esc_attr($count); ?>, 10);
+                });
+            } else {
+                setTimeout(initCarouselListing_<?php echo esc_attr($count); ?>, 25);
+            }
+            return;
+        }
+
+        jQuery(document).ready(function ($) {
+            var ajaxData_<?php echo esc_attr($count); ?> = {
             action: 'wpgmapembed_p_get_markers_by_map_id',
-            _wgm_p_nonce: '<?php echo esc_js(wp_create_nonce('wgm_marker_rander')); ?>',
+            _wgm_p_nonce: '<?php echo esc_js(wp_create_nonce('wgm_marker_render')); ?>',
             data: { map_id: '<?php echo intval($wgm_map_id); ?>' }
         };
         var ajaxurl_<?php echo esc_attr($count); ?> = '<?php echo esc_url(admin_url('admin-ajax.php')); ?>';
         var markersCache_<?php echo esc_attr($count); ?> = [];
         var swiper_<?php echo esc_attr($count); ?> = null;
 
+        var wgm_categories_<?php echo esc_attr($count); ?> = <?php echo wp_json_encode($data['categories']); ?>;
+
+        function getCategoryBadges(catIds) {
+            if (!catIds) return '';
+            var ids = catIds.toString().split(',');
+            var badges = '';
+            ids.forEach(function(id) {
+                var cat = wgm_categories_<?php echo esc_attr($count); ?>.find(function(c) { return c.id == id; });
+                if (cat) {
+                    badges += '<span class="wgm-category-badge">' + cat.name + '</span>';
+                }
+            });
+            return badges;
+        }
+        
         function escHtml(s) { 
             return $('<div>').text(s || '').html(); 
         }
 
         function buildSlide(marker, idx) {
-            var icon = marker.icon || 'https://maps.gstatic.com/mapfiles/api-3/images/spotlight-poi2.png';
+            var mIdx = marker.marker_idx !== undefined ? marker.marker_idx : idx;
+            var icon = marker.icon || '<?php echo esc_js(esc_url(WGM_PLUGIN_URL . 'admin/assets/images/markers/default.png')); ?>';
             var image = marker.marker_image || '';
             var title = marker.marker_name || '<?php echo esc_js(__('Untitled Marker', 'gmap-embed')); ?>';
             var address = marker.address || '';
+            var catBadges = getCategoryBadges(marker.category_id);
             
             // Clean description for excerpt
             var rawDesc = (marker.marker_desc || '').replace(/(<([^>]+)>)/gi, "");
@@ -67,7 +97,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                 '</div>';
 
             return '<div class="swiper-slide">' +
-                '<div class="wgm-carousel-card wgm-item-card" data-idx="' + idx + '">' +
+                '<div class="wgm-carousel-card wgm-item-card" data-idx="' + mIdx + '">' +
                     imageHtml +
                     '<div class="wgm-card-body">' +
                         '<h3 class="wgm-item-title">' + escHtml(title) + '</h3>' +
@@ -79,6 +109,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                             '<div class="wgm-location-info-col">' +
                                 (address ? '<div class="wgm-item-address">' + escHtml(address) + '</div>' : '') +
                                 (marker.distance ? '<div class="wgm-distance-wrapper"><span class="wgm-marker-distance-badge">' + marker.distance + '</span></div>' : '') +
+                                (catBadges ? '<div class="wgm-carousel-cat">' + catBadges + '</div>' : '') +
                             '</div>' +
                         '</div>' +
                         
@@ -145,77 +176,146 @@ if ( ! defined( 'ABSPATH' ) ) {
         }
 
         function handleShowOnMap(idx) {
-            var marker = null;
-            if (window.custom_markers) {
-                if (window.custom_markers[<?php echo esc_attr($count); ?>]) {
-                    marker = window.custom_markers[<?php echo esc_attr($count); ?>][idx];
+            if (window.wgm_front && typeof window.wgm_front.focusMarker === 'function') {
+                window.wgm_front.focusMarker(<?php echo esc_attr($count); ?>, idx, {
+                    zoom: 15,
+                    bounce: true,
+                    skipInfoWindow: false
+                });
+                if ($("#srm_gmp_embed_<?php echo esc_attr($count); ?>").length) {
+                    $('html, body').animate({
+                        scrollTop: $("#srm_gmp_embed_<?php echo esc_attr($count); ?>").offset().top - 100
+                    }, 500);
                 }
+                return;
             }
-            var iw = null;
-            if (window.custom_marker_infowindows) {
-                 if (window.custom_marker_infowindows[<?php echo esc_attr($count); ?>]) {
-                     iw = window.custom_marker_infowindows[<?php echo esc_attr($count); ?>][idx];
-                 }
+
+            var marker = null;
+            if (window.custom_markers && window.custom_markers[<?php echo esc_attr($count); ?>]) {
+                marker = window.custom_markers[<?php echo esc_attr($count); ?>][idx];
             }
             var map = window['wgm_map_<?php echo esc_attr($count); ?>'];
 
-            if (marker) {
-                if (map) {
-                if (window.custom_marker_infowindows && window.custom_marker_infowindows[<?php echo esc_attr($count); ?>]) {
-                    window.custom_marker_infowindows[<?php echo esc_attr($count); ?>].forEach(function(iw){ if(iw) iw.close(); });
+            if (marker && map) {
+                if (window.wgm_front && typeof window.wgm_front.closeAllInfoWindows === 'function') {
+                    window.wgm_front.closeAllInfoWindows(<?php echo esc_attr($count); ?>);
                 }
+
+                var pos = marker.getLatLng ? marker.getLatLng() : (marker.getPosition ? marker.getPosition() : null);
+                var lat = pos ? (typeof pos.lat === 'function' ? pos.lat() : pos.lat) : 0;
+                var lng = pos ? (typeof pos.lng === 'function' ? pos.lng() : pos.lng) : 0;
+
+                if (typeof map.panTo === 'function') {
+                    try {
+                        map.panTo([lat, lng]);
+                    } catch (e1) {
+                        try {
+                            map.panTo(new google.maps.LatLng(lat, lng));
+                        } catch (e2) {}
+                    }
+                }
+                if (typeof map.setZoom === 'function') map.setZoom(15);
                 
-                map.panTo(marker.getPosition());
-                if (map.getZoom() < 15) map.setZoom(15);
-                
-                if (iw) {
-                    iw.open({
-                        anchor: marker,
-                        shouldFocus: false
-                    });
+                if (marker.openPopup) {
+                    marker.openPopup();
+                } else if (window.custom_marker_infowindows && window.custom_marker_infowindows[<?php echo esc_attr($count); ?>] && window.custom_marker_infowindows[<?php echo esc_attr($count); ?>][idx]) {
+                    var iw = window.custom_marker_infowindows[<?php echo esc_attr($count); ?>][idx];
+                    if (iw && iw.open) iw.open({ anchor: marker, shouldFocus: false });
                 }
 
                 // Bounce animation
-                if (marker.setAnimation) {
+                if (marker.setAnimation && typeof google !== "undefined" && google.maps && google.maps.Animation) {
                     marker.setAnimation(google.maps.Animation.BOUNCE);
                     setTimeout(function() { marker.setAnimation(null); }, 750);
                 }
 
                 // Scroll to map if needed
-                $('html, body').animate({
-                    scrollTop: $("#srm_gmp_embed_<?php echo esc_attr($count); ?>").offset().top - 100
-                }, 500);
-            }
+                if ($("#srm_gmp_embed_<?php echo esc_attr($count); ?>").length) {
+                    $('html, body').animate({
+                        scrollTop: $("#srm_gmp_embed_<?php echo esc_attr($count); ?>").offset().top - 100
+                    }, 500);
+                }
             }
         }
 
-        // Initial Fetch
-        $.post(ajaxurl_<?php echo esc_attr($count); ?>, ajaxData_<?php echo esc_attr($count); ?>, function (response) {
-            try {
-                var res = typeof response === 'string' ? JSON.parse(response) : response;
-                markersCache_<?php echo esc_attr($count); ?> = res.markers || [];
-                var $wrapper = $('#wpgmap_carousel_wrapper_<?php echo esc_attr($count); ?>');
-                $wrapper.empty();
+        function renderCarousel(markers) {
+            markersCache_<?php echo esc_attr($count); ?> = markers;
+            var $wrapper = $('#wpgmap_carousel_wrapper_<?php echo esc_attr($count); ?>');
+            $wrapper.empty();
 
-                if (markersCache_<?php echo esc_attr($count); ?>.length > 0) {
-                    markersCache_<?php echo esc_attr($count); ?>.forEach(function (marker, i) {
-                        $wrapper.append(buildSlide(marker, i));
-                    });
-                    initializeSwiper();
-                } else {
-                    $wrapper.append('<div class="wgm-no-markers"><?php echo esc_js(__('No markers to display', 'gmap-embed')); ?></div>');
-                }
-            } catch (e) {
-                console.error('Error parsing markers:', e);
+            if (markersCache_<?php echo esc_attr($count); ?>.length > 0) {
+                markersCache_<?php echo esc_attr($count); ?>.forEach(function (marker, i) {
+                    $wrapper.append(buildSlide(marker, i));
+                });
+                initializeSwiper();
+            } else {
+                $wrapper.append('<div class="wgm-no-markers"><?php echo esc_js(__('No markers to display', 'gmap-embed')); ?></div>');
+            }
+        }
+
+        // Centralized / deduplicated fetch markers and render carousel
+        var isCarouselInitialized = false;
+        function loadMarkersForCarousel() {
+            if (isCarouselInitialized) return;
+            if (window.wgm_front && typeof window.wgm_front.fetchMarkers === 'function') {
+                window.wgm_front.fetchMarkers(<?php echo esc_attr($count); ?>, {
+                    map_id: '<?php echo intval($wgm_map_id); ?>',
+                    ajax_url: ajaxurl_<?php echo esc_attr($count); ?>,
+                    nonce: '<?php echo esc_js(wp_create_nonce('wgm_marker_render')); ?>'
+                }, function (markers) {
+                    if (!isCarouselInitialized) {
+                        isCarouselInitialized = true;
+                        renderCarousel(markers || []);
+                    }
+                });
+            }
+        }
+
+        // Listen for initial Markers Load event as well
+        $(window).on('wgm_markers_loaded_<?php echo esc_attr($count); ?>', function(e, data) {
+            if (!isCarouselInitialized && data && data.markers) {
+                isCarouselInitialized = true;
+                renderCarousel(data.markers);
             }
         });
+
+        loadMarkersForCarousel();
 
         // Click Events
         $(document).on('click', '#wpgmap_carousel_container_<?php echo esc_attr($count); ?> .wgm-show-on-map-btn', function(e) {
             e.preventDefault();
             e.stopPropagation();
-            var idx = $(this).closest('.wgm-carousel-card').data('idx');
+            var $card = $(this).closest('.wgm-carousel-card');
+            var idx = $card.data('idx');
             handleShowOnMap(idx);
+        });
+
+        $(document).on('click', '#wpgmap_carousel_container_<?php echo esc_attr($count); ?> .wgm-get-direction-btn', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var $card = $(this).closest('.wgm-carousel-card');
+            var idx = $card.data('idx');
+            var count = '<?php echo esc_attr($count); ?>';
+            
+            var mapMarkers = window.custom_markers ? window.custom_markers[count] : null;
+            if (mapMarkers && mapMarkers[idx]) {
+                var m = mapMarkers[idx];
+                var destination = (m.wgm_data && m.wgm_data.address) ? m.wgm_data.address : ((m.wgm_data && m.wgm_data.lat_lng) ? m.wgm_data.lat_lng : '');
+                var coords = null;
+                if (m.getLatLng && typeof m.getLatLng === 'function') {
+                    var ll = m.getLatLng();
+                    coords = { lat: ll.lat, lng: ll.lng };
+                } else if (m.getPosition && typeof m.getPosition === 'function') {
+                    var pos = m.getPosition();
+                    coords = { lat: typeof pos.lat === 'function' ? pos.lat() : pos.lat, lng: typeof pos.lng === 'function' ? pos.lng() : pos.lng };
+                } else if (m.wgm_data && m.wgm_data.lat_lng) {
+                    var parts = m.wgm_data.lat_lng.split(',');
+                    coords = { lat: parseFloat(parts[0]), lng: parseFloat(parts[1]) };
+                }
+                if (typeof window["wgm_open_directions_" + count] === 'function') {
+                    window["wgm_open_directions_" + count](destination, coords);
+                }
+            }
         });
 
         $(document).on('click', '#wpgmap_carousel_container_<?php echo esc_attr($count); ?> .wgm-carousel-card', function() {
@@ -242,5 +342,8 @@ if ( ! defined( 'ABSPATH' ) ) {
             }
             }
         });
-    });
+        });
+    }
+    initCarouselListing_<?php echo esc_attr($count); ?>();
+})();
 </script>

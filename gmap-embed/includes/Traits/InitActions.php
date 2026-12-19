@@ -83,7 +83,7 @@ trait InitActions
 			'wpgmapembed',
 			array(
 				'labels' => array(
-					'name' => esc_html__('Google Maps', 'gmap-embed'),
+					'name' => esc_html__('Maps', 'gmap-embed'),
 					'singular_name' => esc_html__('Map', 'gmap-embed'),
 				),
 				'public' => false,

@@ -30,7 +30,7 @@ class Bootstrap
 	use Settings, MapCRUD, Notice, Menu, AssetHandler, CommonFunctions, ActionLinks, PluginsLoadedActions, ActivationHooks, InitActions, SetupWizard, Filters, MarkerCRUD, CategoryCRUD, AdminInitActions, MediaButtons, TemplateRenderer, ImportExport;
 
 	private static $instance = null;
-	private $plugin_name = 'WP Google Map';
+	private $plugin_name = 'Easy Map Builder';
 	private $plugin_slug = 'gmap-embed';
 	public $wpgmap_api_key = '';
 	private $config;
@@ -48,6 +48,9 @@ class Bootstrap
 
 		// API key
 		$this->wpgmap_api_key = $this->config->get_api_key();
+
+		// Early bootstrap for Multi-Engine system (registers engine providers & AJAX hooks)
+		\WGMSRM\Engines\EngineManager::instance($this->config);
 
 		$this->register_hooks();
 		$this->load_dependencies();
@@ -185,6 +188,16 @@ class Bootstrap
 			}
 			// delegate to class method for easier testing
 			$this->wgm_import_preview();
+		});
+
+		// Test tile provider API key (AJAX)
+		add_action('wp_ajax_wgm_test_tile_key', function () {
+			$this->wgm_ajax_test_tile_key();
+		});
+
+		// Dismiss onboarding / missing credential admin notice (AJAX)
+		add_action('wp_ajax_wgm_dismiss_admin_notice', function () {
+			$this->wgm_ajax_dismiss_admin_notice();
 		});
 
 		// For nopriv actions, only allow safe ones

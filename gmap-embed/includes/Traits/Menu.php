@@ -140,11 +140,8 @@ trait Menu
 		if (!_wgm_is_premium()) {
 			add_submenu_page(
 				'wpgmapembed',
-				// Escape HTML and URLs for security
-				// phpscs:ignore PluginCheck.CodeAnalysis.ImageFunctions.NonEnqueuedImage
-				'<img draggable="false" role="img" class="emoji" alt="⭐" src="' . esc_url('https://s.w.org/images/core/emoji/13.0.1/svg/2b50.svg') . '"> ' . esc_html__('Upgrade to Pro', 'gmap-embed'),
-				// phpscs:ignore PluginCheck.CodeAnalysis.ImageFunctions.NonEnqueuedImage
-				'<span style="color:yellow"><img draggable="false" role="img" class="emoji" alt="⭐" src="' . esc_url('https://s.w.org/images/core/emoji/13.0.1/svg/2b50.svg') . '">  ' . esc_html__('Upgrade to Pro', 'gmap-embed') . '</span>',
+				'&#11088; ' . esc_html__('Upgrade to Pro', 'gmap-embed'),
+				'<span style="color:yellow">&#11088; ' . esc_html__('Upgrade to Pro', 'gmap-embed') . '</span>',
 				$this->capability,
 				esc_url('https://wpgooglemap.com/pricing?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=upgrade-to-pro&utm_content=admin-menu-link'),
 				false,

@@ -1,0 +1,184 @@
+/**
+ * WP Google Map - Microsoft Azure Maps Stylesheet & Cross-Theme Resets
+ * @version 2.0.0
+ */
+
+/* Container and Canvas Isolation */
+.wgm-azure-map-container,
+.wgm-azure-canvas {
+  width: 100% !important;
+  height: 100% !important;
+  position: relative !important;
+  outline: none !important;
+  box-sizing: border-box !important;
+}
+
+/* Prevent theme image styles from breaking map tiles */
+.azure-maps-control-container img,
+.azure-maps-container img {
+  max-width: none !important;
+  max-height: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 0 !important;
+}
+
+/* Popup and InfoWindow Styling & Rich Media Support (Image 1 Parity) */
+.azure-maps-popup,
+.atlas-map .popup-container,
+.atlas-map .maplibregl-popup {
+  z-index: 9999 !important;
+  pointer-events: auto !important;
+}
+
+.azure-maps-popup-content,
+.atlas-map .popup-content-container,
+.atlas-map .maplibregl-popup-content {
+  border-radius: 8px !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.18) !important;
+  padding: 14px 16px !important;
+  background: #ffffff !important;
+  color: #1f2937 !important;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif !important;
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+  max-width: 340px !important;
+  white-space: normal !important;
+  box-sizing: border-box !important;
+  pointer-events: auto !important;
+}
+
+.azure-maps-popup-close-button,
+.atlas-map .popup-close,
+.atlas-map .maplibregl-popup-close-button {
+  top: 8px !important;
+  right: 8px !important;
+  font-size: 16px !important;
+  color: #6b7280 !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  transition: color 0.15s ease !important;
+}
+
+.azure-maps-popup-close-button:hover,
+.atlas-map .popup-close:hover,
+.atlas-map .maplibregl-popup-close-button:hover {
+  color: #111827 !important;
+}
+
+/* Rich Popup Content Container & Embedded Media Resets */
+.wgm-azure-popup-content {
+  max-width: 310px;
+  max-height: 380px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+.wgm-azure-popup-content h3,
+.wgm-azure-popup-content h4 {
+  margin: 0 0 8px 0 !important;
+  padding: 0 !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  color: #111827 !important;
+}
+
+.wgm-azure-popup-content p {
+  margin: 0 0 8px 0 !important;
+  font-size: 13px !important;
+  color: #4b5563 !important;
+}
+
+/* Video Embeds & Iframes (YouTube / Vimeo Parity) */
+.wgm-azure-popup-content iframe {
+  width: 100% !important;
+  max-width: 100% !important;
+  aspect-ratio: 16 / 9 !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  display: block !important;
+  margin: 8px 0 !important;
+}
+
+/* Custom Marker Pin Wrapper */
+.wgm-azure-marker-custom {
+  position: relative;
+  display: inline-block;
+  cursor: pointer;
+  transform: translate(-50%, -100%);
+  transition: transform 0.15s ease;
+}
+
+.wgm-azure-marker-custom:hover {
+  transform: translate(-50%, -105%) scale(1.05);
+}
+
+.wgm-azure-marker-custom img {
+  display: block;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+
+/* Fallback pin styling if no image icon */
+.wgm-azure-default-pin {
+  width: 24px;
+  height: 36px;
+  background-color: #ef4444;
+  border-radius: 12px 12px 0 0;
+  position: relative;
+  transform: rotate(-45deg);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+.wgm-azure-default-pin::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 12px;
+  height: 12px;
+  background: #ffffff;
+  border-radius: 50%;
+}
+
+/* Azure Maps Fullscreen Control & Theme Resets */
+.wgm-azure-fullscreen-control {
+  box-sizing: border-box !important;
+  padding: 0 !important;
+  margin: 10px !important;
+  border: none !important;
+}
+
+.wgm-azure-fullscreen-btn {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 32px !important;
+  height: 32px !important;
+  background: #ffffff !important;
+  border: none !important;
+  border-radius: 4px !important;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1) !important;
+  cursor: pointer !important;
+  color: #333333 !important;
+  text-decoration: none !important;
+  padding: 0 !important;
+  transition: background 0.15s ease, color 0.15s ease !important;
+}
+
+.wgm-azure-fullscreen-btn:hover {
+  background: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+.wgm-azure-fullscreen-btn svg {
+  width: 18px !important;
+  height: 18px !important;
+  fill: currentColor !important;
+}
+
+

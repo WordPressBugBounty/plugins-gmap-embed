@@ -62,8 +62,14 @@ class ShortcodeHandler
 		// Add extra components to data for sub-templates
 		$data['data'] = $data;
 
-		// Define legacy config early for theme templates
-		$config_js = '<script type="text/javascript">window.wgm_config_' . $this->count . ' = ' . wp_json_encode($data['config']) . ';</script>';
+		// Enqueue legacy config out-of-band so wpautop() (e.g. Elementor) cannot wrap or split <script> tags.
+		ob_start();
+		Bootstrap::instance()->enqueue_inline_js(
+			'wp-gmap-embed-front-js',
+			'window.wgm_config_' . $this->count . ' = ' . wp_json_encode($data['config']) . ';',
+			'before'
+		);
+		$config_js = ob_get_clean();
 		return $config_js . Bootstrap::instance()->render('public/main', $data);
 	}
 
@@ -135,9 +141,8 @@ class ShortcodeHandler
 
 			if (!empty($related_ids)) {
 				$placeholders = implode(',', array_fill(0, count($related_ids), '%d'));
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-				$query = $wpdb->prepare("SELECT id, name, icon, parent_id FROM {$wpdb->prefix}wgm_categories WHERE id IN ($placeholders) ORDER BY name ASC", ...$related_ids);
-				$categories = $wpdb->get_results($query);
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare
+				$categories = $wpdb->get_results($wpdb->prepare("SELECT id, name, icon, parent_id FROM {$wpdb->prefix}wgm_categories WHERE id IN ($placeholders) ORDER BY name ASC", ...$related_ids));
 			} else {
 				$categories = [];
 			}
@@ -231,6 +236,50 @@ class ShortcodeHandler
 	 */
 	private function prepare_frontend_script($data)
 	{
+		$engine_manager = \WGMSRM\Engines\EngineManager::instance($this->config);
+		$engine_override = get_post_meta($data['wgm_map_id'], 'wpgmap_map_engine', true);
+		$active_engine_obj = (!empty($engine_override) && $engine_override !== 'inherit')
+			? ($engine_manager->getEngine($engine_override) ?: $engine_manager->getActiveEngine())
+			: $engine_manager->getActiveEngine();
+
+		if ($active_engine_obj instanceof \WGMSRM\Engines\Leaflet\LeafletEngine) {
+			$stadia_style = get_post_meta($data['wgm_map_id'], 'wpgmap_stadia_style', true);
+			$maptiler_style = get_post_meta($data['wgm_map_id'], 'wpgmap_maptiler_style', true);
+			$locationiq_style = get_post_meta($data['wgm_map_id'], 'wpgmap_locationiq_style', true);
+			if ($active_engine_obj->getId() === 'leaflet_stadia' && !empty($stadia_style)) {
+				$active_engine_obj->setStyleOverride($stadia_style);
+			} elseif ($active_engine_obj->getId() === 'leaflet_maptiler' && !empty($maptiler_style)) {
+				$active_engine_obj->setStyleOverride($maptiler_style);
+			} elseif ($active_engine_obj->getId() === 'leaflet_locationiq' && !empty($locationiq_style)) {
+				$active_engine_obj->setStyleOverride($locationiq_style);
+			}
+		} elseif ($active_engine_obj instanceof \WGMSRM\Engines\Azure\AzureEngine) {
+			$azure_style = get_post_meta($data['wgm_map_id'], 'wpgmap_azure_style', true);
+			if (!empty($azure_style)) {
+				$active_engine_obj->setStyleOverride($azure_style);
+			}
+		}
+
+		$engine_id = $active_engine_obj->getId();
+		$is_leaflet_engine = (strpos($engine_id, 'leaflet_') === 0 || $engine_id === 'custom_tile');
+		$is_azure_engine = ($engine_id === 'azure_maps');
+
+		$active_geocoder = $engine_manager->getActiveGeocoder();
+		$geocoder_id = $active_geocoder->getId();
+		if ($is_leaflet_engine && $geocoder_id === 'google') {
+			$geocoder_id = ($engine_id === 'leaflet_locationiq') ? 'locationiq' : 'nominatim';
+		} elseif ($is_azure_engine && $geocoder_id === 'google') {
+			$geocoder_id = 'azure';
+		}
+
+		$active_directions = $engine_manager->getActiveDirections();
+		$directions_id = $active_directions->getId();
+		if ($is_leaflet_engine && $directions_id === 'google') {
+			$directions_id = ($engine_id === 'leaflet_locationiq') ? 'locationiq' : 'osrm';
+		} elseif ($is_azure_engine && $directions_id === 'google') {
+			$directions_id = 'azure';
+		}
+
 		$wgm_js_data = [
 			'count'                => $data['count'],
 			'map_id'               => $data['wgm_map_id'],
@@ -275,6 +324,10 @@ class ShortcodeHandler
 			'nonces'               => [
 				'marker_render' => wp_create_nonce('wgm_marker_render'),
 			],
+			'engine'               => $active_engine_obj->getId(),
+			'geocoder'             => $geocoder_id,
+			'directions'           => $directions_id,
+			'engine_config'        => $active_engine_obj->getLocalizedConfig(),
 			'default_icon'         => WGM_PLUGIN_URL . 'admin/assets/images/markers/default.png',
 			'i18n'                 => [
 				'get_directions'       => __('Get Directions', 'gmap-embed'),
@@ -286,7 +339,52 @@ class ShortcodeHandler
 			],
 		];
 
+		// 1. Enqueue core styles and frontend runtime on demand
+		wp_enqueue_style('wgm-design-system-css');
+		wp_enqueue_style('wp-gmap-front-custom-style-css');
+		$custom_css = esc_textarea(get_option('wpgmap_s_custom_css'));
+		if (!empty($custom_css)) {
+			wp_add_inline_style('wp-gmap-front-custom-style-css', $custom_css);
+		}
+
 		wp_enqueue_script('wp-gmap-embed-front-js');
+
+		$wgm_settings_status = get_option('wpgmap_plugin_status', 1);
+		$custom_js_scripts   = get_option('wpgmap_s_custom_js');
+		$custom_js_scripts  .= "\nvar wgm_status = $wgm_settings_status;";
+		$custom_js_enclosed  = "/* <![CDATA[ */\n" . $custom_js_scripts . "\n/* ]]> */";
+
+		$needs_google = (
+			$active_engine_obj->getId() === 'google_maps' ||
+			$geocoder_id === 'google' ||
+			$directions_id === 'google'
+		);
+		if ($needs_google) {
+			wp_enqueue_script('wp-gmap-api');
+			wp_add_inline_script('wp-gmap-api', $custom_js_enclosed);
+		}
+		wp_add_inline_script('wp-gmap-embed-front-js', "var wgm_status = $wgm_settings_status;", 'before');
+
+		// 2. Enqueue engine-specific assets for this map
+		$engine_manager->enqueueAssetsForEngine($active_engine_obj->getId(), 'frontend');
+		$engine_manager->enqueueAssetsForGeocoder($geocoder_id);
+		$engine_manager->enqueueAssetsForDirections($directions_id);
+
+		// 3. Enqueue UI addons if needed
+		wp_enqueue_style('wgm-select2-css');
+		wp_enqueue_script('wgm-select2-js');
+
+		if (isset($data['marker_listing_type']) && $data['marker_listing_type'] === 'carousel') {
+			wp_enqueue_style('wgm-swiper-css');
+			wp_enqueue_script('wgm-swiper-js');
+		}
+
+		if (isset($data['marker_listing_type']) && $data['marker_listing_type'] === 'advanced_table') {
+			wp_enqueue_style('wgm-datatable-css');
+			wp_enqueue_script('wgm-datatable-js');
+		}
+
+		// 4. Output inline initialization for this map instance
 		wp_add_inline_script(
 			'wp-gmap-embed-front-js',
 			'window.wgm_front.init(' . wp_json_encode($wgm_js_data) . ');',

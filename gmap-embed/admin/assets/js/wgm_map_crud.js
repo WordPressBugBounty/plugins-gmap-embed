@@ -30,6 +30,7 @@
           wgm_l.locales.dt.no_map_created +
           "</b>",
       },
+      order: [[0, "desc"]],
       responsive: true,
     });
 
@@ -64,6 +65,7 @@
           wgm_l.locales.dt.no_marker_created +
           "</b>",
       },
+      order: [[0, "desc"]],
       responsive: true,
     });
 

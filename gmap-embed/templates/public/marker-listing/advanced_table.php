@@ -14,20 +14,30 @@
                 <th scope="col"><?php esc_html_e('Actions', 'gmap-embed'); ?></th>
             </tr>
         </thead>
-        <tbody>
-            <!-- Marker rows will be appended here by JS -->
-        </tbody>
+        <tbody></tbody>
     </table>
     </div>
     </div>
-
     <?php
     wp_enqueue_style('wgm-datatable-css');
     wp_enqueue_script('wgm-datatable-js');
+    ob_start();
     ?>
-    <script type="text/javascript">
-    jQuery(document).ready(function ($) {
-        var markerData_<?php echo esc_attr($count); ?> = {
+    (function() {
+        function initAdvancedTable_<?php echo esc_attr($count); ?>() {
+            if (typeof jQuery === 'undefined' || typeof jQuery.fn.DataTable === 'undefined') {
+                if (document.readyState === 'loading') {
+                    document.addEventListener('DOMContentLoaded', function() {
+                        setTimeout(initAdvancedTable_<?php echo esc_attr($count); ?>, 10);
+                    });
+                } else {
+                    setTimeout(initAdvancedTable_<?php echo esc_attr($count); ?>, 25);
+                }
+                return;
+            }
+
+            jQuery(document).ready(function ($) {
+                var markerData_<?php echo esc_attr($count); ?> = {
             action: 'wpgmapembed_p_get_markers_by_map_id',
             _wgm_p_nonce: '<?php echo esc_js(wp_create_nonce('wgm_marker_render')); ?>',
             data: {
@@ -49,7 +59,7 @@
             markersCache_<?php echo esc_attr($count); ?> = markers;
 
             var dataSet = markersCache_<?php echo esc_attr($count); ?>.map(function (marker, idx) {
-                var icon = 'https://maps.gstatic.com/mapfiles/api-3/images/spotlight-poi2.png';
+                var icon = '<?php echo esc_js(esc_url(WGM_PLUGIN_URL . 'admin/assets/images/markers/default.png')); ?>';
                 if (marker.icon) {
                     if (marker.icon !== '') {
                         icon = marker.icon;
@@ -145,12 +155,33 @@
             });
         }
 
-        // Listen for initial Markers Load
+        // Centralized / deduplicated fetch markers and initialize DataTable
+        var isDataTableInitialized = false;
+        function loadMarkersForAdvTable() {
+            if (isDataTableInitialized) return;
+            if (window.wgm_front && typeof window.wgm_front.fetchMarkers === 'function') {
+                window.wgm_front.fetchMarkers(<?php echo esc_attr($count); ?>, {
+                    map_id: '<?php echo intval($wgm_map_id); ?>',
+                    ajax_url: ajaxurl_<?php echo esc_attr($count); ?>,
+                    nonce: '<?php echo esc_js(wp_create_nonce('wgm_marker_render')); ?>'
+                }, function (markers) {
+                    if (!isDataTableInitialized) {
+                        isDataTableInitialized = true;
+                        initDataTable(markers || []);
+                    }
+                });
+            }
+        }
+
+        // Listen for initial Markers Load event as well
         $(window).on('wgm_markers_loaded_<?php echo esc_attr($count); ?>', function(e, data) {
-            if (data && data.markers) {
+            if (!isDataTableInitialized && data && data.markers) {
+                isDataTableInitialized = true;
                 initDataTable(data.markers);
             }
         });
+
+        loadMarkersForAdvTable();
 
                 // Click action for "Show on map" buttons
                 $('#wpgmap_marker_adv_table_<?php echo esc_attr($count); ?> tbody').on('click', '.wpgmap-show-btn', function (e) {
@@ -182,38 +213,45 @@
 
                 // Centralized function to pan to marker and open infowindow
                 function showMarkerOnMap(idx) {
-                    var mapInstance = window['wgm_map_<?php echo esc_attr($count); ?>'];
-                    var markerObj = null;
-                    if (window.custom_markers) {
-                        if (window.custom_markers[<?php echo esc_attr($count); ?>]) {
-                            markerObj = window.custom_markers[<?php echo esc_attr($count); ?>][idx];
-                        }
-                    }
-                    var infoWindow = null;
-                    if (window.custom_marker_infowindows) {
-                        if (window.custom_marker_infowindows[<?php echo esc_attr($count); ?>]) {
-                            infoWindow = window.custom_marker_infowindows[<?php echo esc_attr($count); ?>][idx];
-                        }
-                    }
-                    if (!mapInstance || !markerObj) return;
-                    
-                    // Close current before opening new
-                    // Close current before opening new
-                    if (window.wgm_front && typeof window.wgm_front.closeAllInfoWindows === 'function') {
-                        window.wgm_front.closeAllInfoWindows(<?php echo esc_attr($count); ?>);
-                    } else if (typeof window.wgm_close_all_infowindows_<?php echo esc_attr($count); ?> === 'function') {
-                        window.wgm_close_all_infowindows_<?php echo esc_attr($count); ?>();
+                    if (window.wgm_front && typeof window.wgm_front.focusMarker === 'function') {
+                        window.wgm_front.focusMarker(<?php echo esc_attr($count); ?>, idx, {
+                            zoom: 15,
+                            bounce: true,
+                            skipInfoWindow: false
+                        });
+                        return;
                     }
 
-                    mapInstance.panTo(markerObj.getPosition());
-                    if (mapInstance.getZoom() < 14) mapInstance.setZoom(15);
-                    if (infoWindow) {
-                        infoWindow.open({ anchor: markerObj, shouldFocus: false });
+                    var mapInstance = window['wgm_map_<?php echo esc_attr($count); ?>'];
+                    var markerObj = null;
+                    if (window.custom_markers && window.custom_markers[<?php echo esc_attr($count); ?>]) {
+                        markerObj = window.custom_markers[<?php echo esc_attr($count); ?>][idx];
                     }
-                    // brief bounce to highlight
-                    if (markerObj.setAnimation) {
-                        markerObj.setAnimation(google.maps.Animation.BOUNCE);
-                        setTimeout(function () { markerObj.setAnimation(null); }, 700);
+                    if (!mapInstance || !markerObj) return;
+
+                    var pos = markerObj.getLatLng ? markerObj.getLatLng() : (markerObj.getPosition ? markerObj.getPosition() : null);
+                    var lat = pos ? (typeof pos.lat === 'function' ? pos.lat() : pos.lat) : 0;
+                    var lng = pos ? (typeof pos.lng === 'function' ? pos.lng() : pos.lng) : 0;
+
+                    if (typeof mapInstance.panTo === 'function') {
+                        try {
+                            mapInstance.panTo([lat, lng]);
+                        } catch (e1) {
+                            try {
+                                mapInstance.panTo(new google.maps.LatLng(lat, lng));
+                            } catch (e2) {}
+                        }
+                    }
+                    if (typeof mapInstance.setZoom === 'function') mapInstance.setZoom(15);
+
+                    if (window.custom_marker_infowindows && window.custom_marker_infowindows[<?php echo esc_attr($count); ?>]) {
+                        window.custom_marker_infowindows[<?php echo esc_attr($count); ?>].forEach(function(iw){ if(iw && iw.close) iw.close(); });
+                    }
+                    if (markerObj.openPopup) {
+                        markerObj.openPopup();
+                    } else if (window.custom_marker_infowindows && window.custom_marker_infowindows[<?php echo esc_attr($count); ?>] && window.custom_marker_infowindows[<?php echo esc_attr($count); ?>][idx]) {
+                        var infoWindow = window.custom_marker_infowindows[<?php echo esc_attr($count); ?>][idx];
+                        if (infoWindow && infoWindow.open) infoWindow.open({ anchor: markerObj, shouldFocus: false });
                     }
                 }
 
@@ -225,7 +263,7 @@
                         // Rebuild dataSet for new markers
                         var newDataSet = data.markers.map(function (marker, idx) {
                             var mIdx = marker.marker_idx !== undefined ? marker.marker_idx : idx;
-                            var icon = 'https://maps.gstatic.com/mapfiles/api-3/images/spotlight-poi2.png';
+                            var icon = '<?php echo esc_js(esc_url(WGM_PLUGIN_URL . 'admin/assets/images/markers/default.png')); ?>';
                             if (marker.icon) {
                                 if (marker.icon !== '') {
                                     icon = marker.icon;
@@ -275,5 +313,8 @@
                     }
                     }
                 });
-    });
-    </script>
+            });
+        }
+        initAdvancedTable_<?php echo esc_attr($count); ?>();
+    })();
+    <?php $this->enqueue_inline_js('wgm-datatable-js', ob_get_clean()); ?>

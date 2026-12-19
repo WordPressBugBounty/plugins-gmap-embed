@@ -375,8 +375,8 @@ trait MarkerCRUD
         if (!in_array($orderby_field, $allowed_fields)) {
             $orderby_field = 'id';
         }
-        // Sanitize direction
-        $orderby_dir = (strtoupper($orderby_dir) === 'DESC') ? 'DESC' : 'ASC';
+        // Sanitize direction - default to DESC
+        $orderby_dir = (strtoupper($orderby_dir) === 'ASC') ? 'ASC' : 'DESC';
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- ORDER BY is whitelisted above.
 		$map_markers = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$wpdb->prefix}wgm_markers WHERE map_id=%d ORDER BY {$orderby_field} {$orderby_dir}", $map_id));
@@ -434,8 +434,8 @@ trait MarkerCRUD
         if (!in_array($orderby_field, $allowed_fields)) {
             $orderby_field = 'id';
         }
-        // Sanitize direction
-        $orderby_dir = (strtoupper($orderby_dir) === 'DESC') ? 'DESC' : 'ASC';
+        // Sanitize direction - default to DESC
+        $orderby_dir = (strtoupper($orderby_dir) === 'ASC') ? 'ASC' : 'DESC';
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- ORDER BY is whitelisted above.
 		$map_markers = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$wpdb->prefix}wgm_markers WHERE map_id=%d ORDER BY {$orderby_field} {$orderby_dir}", $map_id));
@@ -465,12 +465,14 @@ trait MarkerCRUD
 		$return_json = array();
 		global $wpdb;
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Direct query is required for custom table.
-		$wpgmap_markers = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$wpdb->prefix}wgm_markers WHERE map_id=%d", $map_id)); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
+		$wpgmap_markers = $wpdb->get_results($wpdb->prepare("SELECT * FROM {$wpdb->prefix}wgm_markers WHERE map_id=%d ORDER BY id DESC", $map_id)); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		if (count($wpgmap_markers) > 0) {
 			foreach ($wpgmap_markers as $marker_key => $wpgmap_marker) {
+				/* translators: %s: URL to upgrade to the Premium version */
+				$clone_notice = sprintf(__('You need to upgrade to the <a target="_blank" href="%s">Premium</a> Version to <b>Clone Markers</b>.', 'gmap-embed'), esc_url('https://wpgooglemap.com/pricing?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=upgrade-to-pro&utm_content=marker-list-clone-lock'));
 				$clone_btn = _wgm_is_premium()
 					? '<a href="" class="wpgmap_marker_clone button button-small" map_marker_id="' . esc_attr($wpgmap_marker->id) . '" title="' . esc_attr__('Clone Marker', 'gmap-embed') . '"><i class="fas fa-copy"></i></a>'
-					: '<a href="" class="wgm_enable_premium button button-small" style="opacity: 0.5;" title="' . esc_attr__('Clone Marker (Premium)', 'gmap-embed') . '" data-notice="' . esc_attr(sprintf(__('You need to upgrade to the <a target="_blank" href="%s">Premium</a> Version to <b>Clone Markers</b>.', 'gmap-embed'), esc_url('https://wpgooglemap.com/pricing?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=upgrade-to-pro&utm_content=marker-list-clone-lock'))) . '"><i class="fas fa-copy"></i></a>';
+					: '<a href="" class="wgm_enable_premium button button-small" style="opacity: 0.5;" title="' . esc_attr__('Clone Marker (Premium)', 'gmap-embed') . '" data-notice="' . esc_attr($clone_notice) . '"><i class="fas fa-copy"></i></a>';
 				$action = '<a href="" class="wpgmap_marker_edit button button-small"
                            map_marker_id="' . esc_attr($wpgmap_marker->id) . '" title="' . esc_attr__('Edit Marker', 'gmap-embed') . '"><i class="fas fa-edit"></i></a>
                         <a href="" class="wpgmap_marker_view button button-small"
