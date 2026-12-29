@@ -2,7 +2,7 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Easy Map Builder – OpenStreetMap, Google Maps, Leaflet, Azure, Stadia, MapTiler & Store Locator (Formerly WP Google Map) 2.1.0\n"
+"Project-Id-Version: Easy Map Builder (Formerly WP Google Map) 2.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/gmap-embed\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -16,7 +16,7 @@ msgstr ""
 
 #. Plugin Name of the plugin
 #: srm_gmap_embed.php
-msgid "Easy Map Builder – OpenStreetMap, Google Maps, Leaflet, Azure, Stadia, MapTiler & Store Locator (Formerly WP Google Map)"
+msgid "Easy Map Builder (Formerly WP Google Map)"
 msgstr ""
 
 #. Plugin URI of the plugin
@@ -26,7 +26,7 @@ msgstr ""
 
 #. Description of the plugin
 #: srm_gmap_embed.php
-msgid "No-API-key OpenStreetMap & Leaflet maps, plus Google, Azure, Stadia, MapTiler, LocationIQ, WMS, store locator, directions & marker listings."
+msgid "Build free OpenStreetMap & Leaflet maps with no API key, or use Google Maps, Azure, Stadia, MapTiler, LocationIQ, store locator & directions."
 msgstr ""
 
 #. Author of the plugin

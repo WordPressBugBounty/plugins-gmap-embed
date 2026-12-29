@@ -1,204 +1,180 @@
-=== Easy Map Builder – OpenStreetMap, Google Maps, Leaflet, Azure, Stadia, MapTiler & Store Locator (Formerly WP Google Map) ===
+=== Easy Map Builder – Google Map, OpenStreetMap, Leaflet, Azure, Stadia, MapTiler, LocationIQ & Store Locator ===
 Contributors: milonfci
 Donate link: https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=ZBERRKARGNEYA
-Tags: map, google maps, openstreetmap, leaflet, store locator
-Requires at least: 5.0.0
+Tags: google maps, leaflet map, map, maps, store locator
+Requires at least: 5.0
 Tested up to: 7.2
-Version: 2.1.0
-Stable tag: 2.1.0
+Version: 2.1.1
+Stable tag: 2.1.1
 Requires PHP: 7.2
 Text Domain: gmap-embed
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-No-API-key OpenStreetMap & Leaflet maps, plus Google, Azure, Stadia, MapTiler, LocationIQ, WMS, store locator, directions & marker listings.
+Build free OpenStreetMap & Leaflet maps with no API key, or use Google Maps, Azure, Stadia, MapTiler, LocationIQ, store locator & directions.
 
 == Description ==
 
-**Easy Map Builder** *(formerly WP Google Map)* is an all-in-one, lightweight, multi-engine interactive map builder for WordPress. Launch responsive maps in seconds using **OpenStreetMap & Leaflet completely free with zero API key or billing account**, or connect **Google Maps Platform, Microsoft Azure Maps, Stadia Maps, MapTiler, LocationIQ, or Custom XYZ / OGC WMS Tile Servers** through a guided 6-Card Quick Setup Wizard.
+**Easy Map Builder** *(formerly WP Google Map)* is a fast, lightweight WordPress map builder for creating responsive **OpenStreetMap, Leaflet, Google Maps, Microsoft Azure Maps, Stadia Maps, MapTiler, LocationIQ, and Custom Tile/WMS** maps — **no iFrames and zero coding required**.
 
-Whether you need a simple contact page map, a multi-engine layout on a single page, or a searchable store locator with multi-waypoint directions and marker listings, Easy Map Builder provides a modern visual builder with zero coding required.
+New sites work out of the box with **free OpenStreetMap & Leaflet (no API key, no billing account, no third-party tile sign-up)** — or switch to Google Maps, Azure, and other providers anytime via the guided 6-Card Quick Setup Wizard. Embed maps anywhere with shortcodes or the built-in **Sidebar Map Widget**.
 
-**[Get Easy Map Builder Pro version (Starting from $19 only)](https://wpgooglemap.com/pricing?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=upgrade-to-pro&utm_content=readme-get-pro)**
+**[Get Easy Map Builder Pro](https://wpgooglemap.com/pricing?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=upgrade-to-pro&utm_content=readme-get-pro)**
 
-= Demos, Video Tutorials & Support =
-* **Demos:** [See all Map Demos](https://wpgooglemap.com/demos?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=demos&utm_content=readme-demos-list)
-* **Quick Installation Guide:** [Watch Setup Video](https://www.youtube.com/watch?v=1G2VksP-uX0)
-* **Full Setup and Basics:** [Watch Walkthrough Video](https://www.youtube.com/watch?v=ErRy5lqTPjY)
-* **Documentation:** [Complete Help Manual](https://wpgooglemap.com/documentation?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=documentation&utm_content=readme-doc-list)
-* **Troubleshooting:** [How to identify and fix Map loading problems?](https://wpgooglemap.com/documentation/how-to-debug-or-identify-the-map-loading-problems-in-admin-panel?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=documentation&utm_content=readme-troubleshoot-list)
-* **Email Support:** **milonfci@gmail.com**
+= Quick Links & Support =
+* **Live Preview:** Click **Live Preview** above to try keyless OpenStreetMap & Leaflet instantly in your browser (no install required).
+* **Video Walkthroughs:** [Quick Installation Guide](https://www.youtube.com/watch?v=1G2VksP-uX0) | [Full Setup & Basics](https://www.youtube.com/watch?v=ErRy5lqTPjY)
+* **Documentation:** [Complete Help Manual](https://wpgooglemap.com/documentation?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=documentation&utm_content=readme-doc-list) | [Troubleshooting Map Loading](https://wpgooglemap.com/documentation/how-to-debug-or-identify-the-map-loading-problems-in-admin-panel?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=documentation&utm_content=readme-troubleshoot-list)
+* **Support Ticket:** [Open a Support Ticket](https://wpgooglemap.com/support-portal/?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=support&utm_content=readme-support-portal)
+* **Email Support:** **info@wpgooglemap.com**
 
-**Note:** Brand-new sites work out of the box with free keyless OpenStreetMap & Leaflet. If you choose Google Maps, [Google Cloud Platform](https://cloud.google.com/maps-platform/pricing) provides up to **$200 USD free monthly credit**.
+= Live Demos =
+* [Simple Location Map](https://wpgooglemap.com/demos/simple-location-map/?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=demos&utm_content=readme-demo-simple-location)
+* [Multiple Markers Map](https://wpgooglemap.com/demos/multiple-markers-map/?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=demos&utm_content=readme-demo-multiple-markers)
+* [Store Locator](https://wpgooglemap.com/demos/store-locator/?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=demos&utm_content=readme-demo-store-locator)
+* [Directions & Routing Map](https://wpgooglemap.com/demos/direction-and-routing-map/?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=demos&utm_content=readme-demo-directions)
+* [Marker Listings & Carousel](https://wpgooglemap.com/demos/marker-listing-carousel-sliding/?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=demos&utm_content=readme-demo-marker-listing)
+* [Custom Styled Map](https://wpgooglemap.com/demos/custom-styled-map/?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=demos&utm_content=readme-demo-custom-styled)
+* [Localization Based Map](https://wpgooglemap.com/demos/localization-based-map/?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=demos&utm_content=readme-demo-localization)
+* [View All Interactive Demos](https://wpgooglemap.com/demos/?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=demos&utm_content=readme-demos-list)
 
-= Supported Map, Geocoding & Routing Engines =
-* **OpenStreetMap / Leaflet (Default — 100% Free, Zero API Key):** Instant setup using OpenStreetMap HTTP/2 raster tiles, compliant Nominatim address search with two-tier caching, and OSRM / OpenRouteService turn-by-turn routing.
-* **Google Maps Platform:** Full Roadmap, Satellite, Hybrid & Terrain views, interactive Street View with Pegman, Google Places autocomplete, Snazzy/custom JSON map themes, and Google Directions.
-* **Microsoft Azure Maps (Enterprise):** Cloud-native Azure Maps Web SDK v3 (`atlas.microsoft.com`), 8 built-in vector/satellite styles, Azure Search autocomplete, and Azure Route Directions with a single subscription key.
-* **Stadia Maps:** High-contrast modern cartography including Alidade Smooth, Dark Mode, Outdoors, and Stamen Toner styles.
-* **MapTiler:** Crisp Streets v2, global high-resolution Satellite photography, and Topo elevation contour maps.
-* **LocationIQ (1-Token Full Suite):** Single access token for Streets, Dark & Light map tiles, fast address autocomplete, and directions routing (with generous daily free tier).
-* **Custom Tile Server (XYZ & OGC WMS):** Connect any custom XYZ tile URL template (`{z}/{x}/{y}`) or OGC WMS endpoint (`GetMap`), plus built-in **Test Key / Test Server URL** diagnostics right inside Settings.
+= Supported Map, Search & Directions Engines =
+* **OpenStreetMap / Leaflet (Free Default — No API Key):** Direct OpenStreetMap tiles, two-tier cached Nominatim address search, and OSRM / OpenRouteService routing.
+* **Google Maps Platform:** Roadmap, Satellite, Hybrid & Terrain views, Street View (Pegman), Places autocomplete, custom JSON map styles, and Directions *(includes Google Maps Platform's free monthly usage thresholds per API)*.
+* **Microsoft Azure Maps:** Vector Web SDK v3 (`atlas.microsoft.com`), 8 built-in map styles, Azure Search autocomplete, and Azure Route Directions with one subscription key.
+* **Stadia Maps:** Modern Alidade Smooth, Dark Mode, Outdoors, and Stamen styles.
+* **MapTiler:** Crisp Streets v2, Satellite imagery, and Topo elevation maps.
+* **LocationIQ (1-Token Suite):** Streets, Dark & Light map tiles, fast address autocomplete, and routing from a single access token.
+* **Custom Tile Server (XYZ & OGC WMS):** Connect any `{z}/{x}/{y}` XYZ template or OGC WMS endpoint with built-in connection diagnostics.
 
-= Features of Lite Version (FREE) =
-* **Multi-Map Engine Support** across 7 engines & tile systems with automatic keyless onboarding for new installs
-* **Visual 6-Card Quick Setup Wizard** to pick an engine, validate credentials, and set language/region cleanly
-* **Per-Map Engine Override** — display OpenStreetMap, Google Maps, Azure Maps, or Custom WMS maps independently on the same page
-* **Sticky Live Map Editor Preview** — adjust zoom (`1–22`), map height/width, center coordinates, map types/styles, and controls with real-time preview
-* **Advanced Map Controls** — toggle Zoom, Pan, Map Type, Fullscreen, Street View / Pegman, Mouse Wheel Zoom, Dragging, and Double-Click Zoom
-* **Interactive Markers** — drag-to-pin placement, address autocomplete search, clickable InfoWindows, external CTA button (`Open in New Tab`), marker thumbnail lightbox, and **YouTube video modal preview**
-* **100+ Included Marker Icons** plus custom marker icon upload
-* **Universal Builder & Theme Compatibility** — works cleanly inside **Elementor** (Shortcode & Text Editor widgets), **Gutenberg**, Classic Editor, Sidebar Widgets, Block Themes (Twenty Twenty-Five), and Classic/Hybrid Themes
-* **On-Demand Frontend Asset Loading** — enqueues engine scripts and stylesheets only on pages containing maps for optimal Core Web Vitals
-* **Localization & Developer Options** — Map Language & Regional Area settings, Distance Unit (`km` / `miles`), and Custom CSS & JS fields
+= Free Features (Lite) =
+* **Zero-API-Key Setup:** Start immediately with free OpenStreetMap & Leaflet or switch among 7+ engines via the 6-Card Quick Setup Wizard.
+* **Per-Map Engine Override:** Display OpenStreetMap, Google Maps, Azure Maps, or Custom WMS maps independently on the same page.
+* **Sticky Live Map Editor:** Adjust zoom (`1–22`), dimensions, coordinates, map types/styles, and controls with real-time preview.
+* **Advanced Map Controls:** Toggle Zoom, Fullscreen, Scale, Map Type, Street View (Pegman), Mouse Wheel Zoom, and Dragging.
+* **Interactive Marker & InfoWindow:** Drag-to-pin placement, address autocomplete search, clickable InfoWindows, and custom CTA links (`Open in New Tab`).
+* **YouTube Video Embedding:** Paste any YouTube link (`watch`, `youtu.be`, or iframe embed) into a marker InfoWindow to auto-render a responsive thumbnail card with a clean modal video player.
+* **100+ Marker Icons & Custom Upload:** Choose from built-in marker pins or upload your own custom icon.
+* **Page Builders, Widgets & Multisite:** Works cleanly with **Elementor, Gutenberg, Divi, WPBakery, Beaver Builder, Bricks**, Classic Editor, **Sidebar Map Widget**, Block Themes (Twenty Twenty-Five), Classic Themes, and **WordPress Multisite**.
+* **Fast, Cache & Cloudflare Friendly:** On-demand asset loading (enqueues scripts/CSS only on pages with maps) with defer-safe execution compatible with WP Rocket, LiteSpeed Cache, W3 Total Cache, and Cloudflare.
+* **Localization & Developer Controls:** Map Language, Regional Area, Distance Unit (`km`/`miles`), and Custom CSS & JS fields.
 
-= Features of Premium Version (PRO) =
-* **Unlimited Maps & Unlimited Markers** — create as many maps and pins as your directory or business needs
-* **Advanced Store Locator** — search by address, title/keyword, or radius distance (`1–500 km` or `miles`) with customizable radius circle colors, strokes, and opacity
-* **Modern Directions Drawer & Legacy Directions Box** — interactive side drawer or inline directions box supporting **Driving, Walking, Cycling, and Transit** modes
-* **Multi-Waypoint Routing & Route Avoidances** — add intermediate stops (`Add Waypoint`), toggle **Avoid Tolls**, **Avoid Highways**, and **Avoid Ferries**, use **Use My Location** HTML5 geolocation (HTTPS), and enjoy server-cached routes
-* **4 Responsive Marker Listing Themes** — display markers cleanly in **Basic List**, **Basic Table**, searchable/sortable **Advanced Table (DataTables)**, or touch-friendly **Carousel (Swiper)** layouts
-* **Flexible Listing Placement** — position marker lists **Above Map**, **Below Map**, **Left of Map**, or **Right of Map**
-* **Hierarchical Categories & Real-Time Filtering** — Parent & Child categories with configurable multi-select (`AND` / `OR`) filtering
-* **Custom Styled Map Theme Presets** — 50+ built-in Google Maps JSON themes plus custom JSON style support
-* **1-Click Clone Map & Clone Marker** — duplicate complete maps or individual markers effortlessly
-* **JSON & CSV Export / Import** — back up, migrate, merge, or replace maps, markers, icons, and nested categories with dry-run preview
-* **Role-Based Access Control** — configure `Minimum Role for Map Editor` while strictly locking Settings and Quick Setup to Administrators
+= Premium Features (Pro) =
+* **Unlimited Maps & Unlimited Markers:** Create as many maps and location pins as your business or directory requires.
+* **Advanced Store Locator:** Address autocomplete, title/keyword search, and radius filtering (`1–500 km` or `miles`) with customizable radius circle colors and opacity.
+* **Modern Directions Drawer & Legacy Directions Box:** Driving, Walking, Cycling & Transit modes, Multi-Waypoints (`Add Waypoint`), Avoid Tolls/Highways/Ferries, and `Use My Location` geolocation (HTTPS).
+* **4 Responsive Marker Listing Themes:** Display markers in Basic List, Basic Table, searchable/sortable Advanced Table (DataTables), or touch-friendly Carousel (Swiper) placed Above, Below, Left, or Right of the map.
+* **Marker Image & Lightbox Popup:** Add location photos to InfoWindows and marker listings with full-size lightbox preview.
+* **Hierarchical Categories & Live Filtering:** Parent & Child categories with configurable `AND` / `OR` frontend filtering.
+* **50+ Map Theme Presets:** Built-in Google Maps JSON styles plus custom theme JSON support.
+* **1-Click Clone Map & Marker:** Duplicate complete maps or individual markers with all settings preserved.
+* **JSON & CSV Export / Import:** Back up, migrate, merge, or replace maps, markers, icons, and nested categories with dry-run preview.
+* **Role-Based Access Control:** Set `Minimum Role for Map Editor` while keeping Settings and Quick Setup restricted to Administrators.
 
-= Shortcode & PHP Usage =
-Embed any map using Gutenberg, Elementor (Shortcode or Text Editor widget), Classic Editor, or Widgets:
-`[gmap-embed id="YOUR_MAP_ID"]`
-
-Render directly inside WordPress PHP templates:
-`<?php echo do_shortcode('[gmap-embed id="YOUR_MAP_ID"]');?>`
+= Embed Anywhere (Shortcode, Widget & PHP) =
+* **Shortcode (Gutenberg, Elementor, Divi, WPBakery, Beaver Builder & Classic Editor):** `[gmap-embed id="YOUR_MAP_ID"]`
+* **Sidebar Map Widget:** Go to **Appearance -> Widgets** and add the **Easy Map Builder** widget.
+* **PHP Template:** `<?php echo do_shortcode( '[gmap-embed id="YOUR_MAP_ID"]' ); ?>`
 
 = Popular Use Cases =
-* **Store Locator & Branch Finder:** Help customers find nearby shops with address autocomplete, radius filtering, and category tags.
-* **Contact Us & Office Pages:** Embed clean, keyless OpenStreetMap or branded Google/Azure maps without complex setup.
-* **Real Estate & Property Directories:** Showcase listings with custom pin icons, photo lightboxes, YouTube property tour modals, and sortable tables or carousels.
-* **Travel, Events & Tourism Route Maps:** Map venues, stops, and turn-by-turn multi-waypoint visitor directions.
-* **Service Coverage & GIS Overlays:** Display delivery zones or specialized map data using Custom XYZ or OGC WMS tile servers.
+* **Store Locators & Retail Branches:** Let customers search by address, zip code, or radius (`1–500 km/miles`) to locate the nearest store with turn-by-turn directions.
+* **Contact Us & Office Location Maps:** Embed a fast, keyless OpenStreetMap or branded Google/Azure map on your contact page in under a minute.
+* **Real Estate & Property Directories:** Showcase listings with custom pins, marker image lightboxes, YouTube property tour videos, category filters, and sortable tables or carousels.
+* **Restaurants, Cafes & Hospitality Guides:** Group dining spots, hotels, and attractions by parent/child categories with rich InfoWindows and instant directions.
+* **Dealerships, Distributors & Service Centers:** Help visitors filter authorized dealers, showrooms, or service depots by proximity and category.
+* **Healthcare, Clinics & Multi-Office Networks:** Map clinics, doctors, labs, or regional offices with clickable booking links and `Use My Location` routing.
+* **Events, Conferences & Venue Maps:** Highlight event venues, parking, and multi-stop schedules with driving, walking, cycling, or transit directions.
+* **Travel Blogs, Tours & Multi-Waypoint Itineraries:** Plot destinations, scenic stops, and multi-waypoint routes with embedded YouTube video previews inside InfoWindows.
+* **Campuses, Schools & Community Directories:** Organize buildings, chapters, or non-profit hubs with custom marker icons and responsive sidebar or below-map listings.
+* **Custom GIS, Delivery Radius & Enterprise Tile Maps:** Connect custom XYZ (`{z}/{x}/{y}`) or OGC WMS tile servers, or deploy Microsoft Azure, Stadia, MapTiler, and LocationIQ layers on one page.
+
+= Translations =
+Easy Map Builder is translation-ready (`.pot` included for WPML, Polylang, and Loco Translate) and ships with built-in translations for:
+
+* English (Default & Canada)
+* German (Standard & Formal)
+* Spanish (Spain & Venezuela)
+* Italian
+* Danish
+* Dutch (Formal)
+* Bengali
 
 == Installation ==
 
 Installing Easy Map Builder takes under a minute:
 
-1. **Upload or Search:** Install directly from **Plugins -> Add New Plugin** in your WordPress Dashboard, or upload the `gmap-embed` folder to `/wp-content/plugins/`.
-2. **Activate:** Activate the plugin from the **Plugins** menu.
-3. **Choose Your Map Engine:** Follow **Quick Setup** — select **OpenStreetMap & Leaflet** to start immediately with **zero API key**, or enter an API key for Google Maps, Microsoft Azure Maps, Stadia Maps, MapTiler, or LocationIQ.
-4. **Create Your Map:** Go to **Add New**, position your markers on the Sticky Live Preview, and click Save.
-5. **Embed Anywhere:** Copy `[gmap-embed id="YOUR_MAP_ID"]` and paste it into any Post, Page, Elementor widget, Gutenberg block, or Sidebar Widget.
+1. Go to **Plugins -> Add New Plugin**, search for **Easy Map Builder**, and click **Install Now** (or upload the `gmap-embed` folder to `/wp-content/plugins/`).
+2. Click **Activate**.
+3. Open **Quick Setup** — keep **OpenStreetMap & Leaflet** to launch immediately with **no API key**, or enter a key for Google Maps, Azure Maps, Stadia, MapTiler, or LocationIQ.
+4. Go to **Add New**, place your marker in the Sticky Live Preview (address search or drag-to-pin), and click **Save**.
+5. Paste `[gmap-embed id="YOUR_MAP_ID"]` into any Page, Post, or Page Builder block — or add the **Easy Map Builder** widget under **Appearance -> Widgets**.
 
 For a detailed walkthrough, see our **[Complete Installation Guide](https://wpgooglemap.com/documentation/wp-google-map-quick-installation?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=documentation&utm_content=readme-install-tab)**.
 
 == Frequently Asked Questions ==
 
-= Do I need a Google Maps API key or credit card to use this plugin? =
-No. Brand-new installs default to **OpenStreetMap & Leaflet**, which works completely free out of the box without any API key or billing account. If you choose Google Maps instead, Google Cloud provides up to $200 in monthly free credit.
+= Do I need a Google Maps API key or credit card to start? =
+No. New installs default to **OpenStreetMap & Leaflet**, which works completely free out of the box without any API key, credit card, or third-party tile account. If you choose Google Maps instead, Google Maps Platform includes free monthly usage thresholds per API.
 
-= Which map, geocoding, and routing engines are supported? =
-You can choose from **OpenStreetMap / Leaflet** (keyless default), **Google Maps Platform**, **Microsoft Azure Maps** (Web SDK v3 with 8 vector/satellite styles), **Stadia Maps**, **MapTiler**, **LocationIQ** (single-token suite), and **Custom Tile Servers (XYZ `{z}/{x}/{y}` & OGC WMS)**. Built-in geocoding and routing support **Nominatim** (with two-tier caching), **OSRM**, **OpenRouteService**, **LocationIQ**, **Azure Maps**, and **Google Places/Directions**, complete with **Test Key / Test Server URL** diagnostics.
+= Which map engine should I choose? Will switching engines lose my markers? =
+Choose **OpenStreetMap / Leaflet** for instant free maps with zero API key setup, **Google Maps** for Street View and Snazzy JSON themes, **Azure Maps** for enterprise vector styles, or **Stadia / MapTiler / LocationIQ / Custom XYZ & WMS** for specialized cartography. Your maps, markers, and coordinates stay stored safely in WordPress, so you can switch engines anytime without losing data.
 
-= How do I get my own Google Maps API key if I want to use Google Maps? =
-Follow our **[step-by-step API key guide](https://wpgooglemap.com/documentation/how-to-get-google-map-api-key?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=documentation&utm_content=readme-faq)** or watch our **[video tutorial](https://youtu.be/ErRy5lqTPjY?t=23)**.
+= Can I try Easy Map Builder before installing it? =
+Yes. Click the **Live Preview** button at the top of this WordPress.org plugin page to test keyless OpenStreetMap & Leaflet, the split-screen Map Editor, Quick Setup Wizard, and Settings right in your browser via WordPress Playground.
 
-= How do I create a map and embed it into a page, post, or sidebar? =
-Open **Add New** in your map dashboard, adjust map center, zoom (`1–22`), dimensions, and controls using the Sticky Live Editor Preview, add your marker(s), and paste `[gmap-embed id="123"]` into any page, post, Elementor widget, Gutenberg block, or sidebar widget.
+= Which map, search, and directions engines are supported? =
+Easy Map Builder supports **OpenStreetMap / Leaflet**, **Google Maps Platform**, **Microsoft Azure Maps**, **Stadia Maps**, **MapTiler**, **LocationIQ**, and **Custom Tile Servers (XYZ & OGC WMS)**, paired with **Nominatim** (two-tier cached), **OSRM**, **OpenRouteService**, **LocationIQ**, **Azure Search/Route**, and **Google Places/Directions**.
 
-= Can I embed multiple maps or mix different map engines on one page? =
-Yes. Pro unlocks unlimited maps, and **Per-Map Engine Override** lets you embed different engines (such as OpenStreetMap, Google Maps, Azure Maps, and Custom WMS) independently on the same page with zero conflicts. Scripts load on demand only on pages that contain maps.
+= Can I embed YouTube videos in map markers? =
+Yes, and it is included in the Free (Lite) version. Paste any YouTube URL (`watch`, `youtu.be`, or iframe embed) into a marker description and Easy Map Builder automatically renders a responsive thumbnail card that opens a clean modal video player.
 
-= Can I add multiple markers, custom icons, photos, links, and YouTube videos? =
-Lite supports 1 marker per map, while Pro allows unlimited markers per map. Every marker supports drag-to-pin placement, address autocomplete, 100+ built-in icons or custom uploaded icons, an external action link (`Open in New Tab`), marker image lightbox popup, and automatic YouTube video card + modal playback inside InfoWindows.
+= How do I embed a map in Gutenberg, Elementor, Divi, or a sidebar widget? =
+Paste `[gmap-embed id="YOUR_MAP_ID"]` into a Gutenberg Shortcode block, Elementor (Shortcode or Text Editor widget with `wpautop`-safe script handling), Divi, WPBakery, Beaver Builder, Bricks, or Classic Editor — or add the **Easy Map Builder** widget under **Appearance -> Widgets**.
 
-= Does it include visitor directions, waypoints, and route avoidance options? =
-Yes. Pro supports both a sleek slide-out **Modern Directions Drawer** and a **Legacy Directions Box** with **Driving, Walking, Bicycling, and Transit** travel modes, **Multi-Waypoints (`Add Waypoint`)**, **Avoid Tolls / Highways / Ferries** checkboxes, one-click **Use My Location** geolocation over HTTPS, and server-side route caching.
+= Can I show multiple maps or mix different engines on one page? =
+Yes. Pro unlocks unlimited maps, and **Per-Map Engine Override** lets you display different map engines (such as OpenStreetMap, Google Maps, Azure Maps, and Custom WMS) independently on the same page. Scripts load on demand only on pages containing maps.
 
-= How do Store Locator search and Radius Filtering work? =
-When enabled on a map, visitors can filter markers by address autocomplete, marker title/keyword search, and customizable **radius distance** (`1–500 km` or `miles`), complete with customizable radius circle stroke and fill colors.
+= What is the difference between Free (Lite) and Pro? =
+Lite includes 1 map, 1 marker, all 7+ map engines, 6-Card Quick Setup Wizard, Sticky Live Preview, 100+ marker icons + custom upload, Advanced Map Controls, and YouTube video modals. Pro unlocks unlimited maps and markers, Marker Image & Lightbox popups, Store Locator radius search, Modern & Legacy Directions with multi-waypoints and avoidances, 4 Marker Listing layouts, hierarchical categories, 50+ map theme presets, 1-click cloning, JSON/CSV export & import, and role-based access control.
 
-= What Marker Listing themes and placements are available? =
-Pro includes 4 responsive listing styles: **Basic List**, **Basic Table**, searchable/sortable **Advanced Table (DataTables)**, and touch-friendly **Carousel (Swiper)**. You can place listings **Above Map**, **Below Map**, **Left of Map**, or **Right of Map**.
+= Why is my map not showing on the front-end? =
+First confirm the `[gmap-embed id="..."]` shortcode ID matches a saved map, then check your browser console for errors. If using Google Maps, Azure, Stadia, MapTiler, or LocationIQ, verify your API key and domain/referrer restrictions in Settings (or test switching to keyless OpenStreetMap). See our **[Troubleshooting Guide](https://wpgooglemap.com/documentation/how-to-debug-or-identify-the-map-loading-problems-in-admin-panel?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=documentation&utm_content=readme-faq-troubleshoot)** for step-by-step checks.
 
-= Can I group markers by categories and let visitors filter them live? =
-Yes. Pro supports nested **Parent & Child Categories** and real-time frontend category filtering with selectable **AND / OR** matching logic.
+= Is Easy Map Builder compatible with caching plugins (WP Rocket, LiteSpeed, Cloudflare) and GDPR? =
+Yes. Scripts use defer-safe loading compatible with **WP Rocket, LiteSpeed Cache, W3 Total Cache, and Cloudflare** (if aggressive JS minification causes an issue, exclude `gmap-embed` scripts). For privacy and GDPR, the plugin sets no tracking cookies by default, keeps Appsero telemetry strictly opt-in, caches Nominatim lookups server-side, and only connects to the external map/routing providers you enable.
 
-= Can I connect a Custom Tile Server (XYZ or OGC WMS) or apply map themes? =
-Yes. Under Custom Tile Server, you can connect both `{z}/{x}/{y}` XYZ templates and OGC `WMS` map servers with built-in reachability testing. Built-in visual styles are also included for Google Maps (50+ JSON presets + custom JSON styles), Azure Maps, Stadia Maps, MapTiler, and LocationIQ, along with Custom CSS & JS boxes.
-
-= Does it work with Elementor, Gutenberg, Block Themes, and mobile screens? =
-Yes. All maps, drawers, popups, and controls are responsive across desktop and mobile devices and tested with **Elementor** (Shortcode & Text Editor widgets with `wpautop`-safe script handling), **Gutenberg**, Classic Editor, Block Themes (such as Twenty Twenty-Five), and Classic/Hybrid Themes (such as Astra and Twenty Twenty-One).
-
-= Can I clone maps or export and import my map data? =
-Yes. Pro includes **1-Click Clone Map** and **Clone Marker**, plus full **JSON & CSV Export/Import** (supporting Merge or Replace mode and dry-run preview) while preserving markers, icons, settings, and parent/child category hierarchies.
-
-= Will upgrading from v2.0.1 break existing Google Maps sites, and can I control editor permissions? =
-Upgrading from v2.0.1 preserves Google Maps as your active engine along with all existing maps, markers, categories, and Pro licenses without forcing Setup Wizard redirects. You can also choose `Minimum Role for Map Editor` in General Settings while keeping plugin Settings and Quick Setup restricted to Administrators (`manage_options`).
+= How do I get a Google Maps API key if I want to use Google Maps? =
+Follow our **[step-by-step Google API key guide](https://wpgooglemap.com/documentation/how-to-get-google-map-api-key?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=documentation&utm_content=readme-faq)** or watch our **[setup video tutorial](https://youtu.be/ErRy5lqTPjY?t=23)**.
 
 = Why was WP Google Map renamed to Easy Map Builder? Will my existing maps keep working? =
-Yes — all existing `[gmap-embed]` shortcodes, Google Maps API keys, markers, categories, and settings remain 100% compatible without any manual changes. We updated the display name to **Easy Map Builder** in v2.1.0 to reflect support for 7+ map engines (OpenStreetMap/Leaflet, Google Maps, Microsoft Azure Maps, Stadia Maps, MapTiler, LocationIQ, and Custom Tile Servers).
-== Third-Party Services ==
+Yes — all existing `[gmap-embed]` shortcodes, Google Maps API keys, maps, markers, categories, and Pro licenses remain 100% compatible without manual changes. We updated the display name to **Easy Map Builder** in v2.1.0 to reflect full support for 7+ map engines beyond Google Maps.
 
-This plugin integrates with and connects to external third-party services to render maps, geocode addresses, and calculate routing directions depending on the map engine and service providers configured by the site administrator:
+= How can I report a security issue? =
+Please report potential security vulnerabilities responsibly by emailing **info@wpgooglemap.com** with reproduction details so our team can investigate and patch them promptly.
 
-* **Google Maps Platform**
-  * Service: Maps JavaScript API, Places API, and Directions API for rendering Google Maps, address search autocomplete, and driving directions.
-  * Terms of Service: https://cloud.google.com/maps-platform/terms
-  * Privacy Policy: https://policies.google.com/privacy
+== External Services ==
 
-* **OpenStreetMap**
-  * Service: Standard map tiles and geographical data provided by the OpenStreetMap Foundation.
-  * Terms of Use: https://wiki.osmfoundation.org/wiki/Terms_of_Use
-  * Privacy Policy: https://wiki.osmfoundation.org/wiki/Privacy_Policy
+Depending on the map engine and providers you enable, this plugin connects to the external services below (tile and map API requests from the browser transmit standard request data such as IP address, user agent, and page URL; server-side geocoding and routing transmit only the entered address or coordinates):
 
-* **Nominatim (OpenStreetMap Foundation)**
-  * Service: Forward and reverse address geocoding. Requests are strictly routed through our server-side two-tier cache with a custom User-Agent to respect rate limits.
-  * Usage Policy: https://operations.osmfoundation.org/policies/nominatim/
-  * Privacy Policy: https://wiki.osmfoundation.org/wiki/Privacy_Policy
-
-* **OpenRouteService**
-  * Service: Turn-by-turn driving, cycling, and walking directions and route polyline calculation.
-  * Terms of Service: https://openrouteservice.org/terms-of-service/
-  * Privacy Policy: https://heigit.org/privacy-policy/
-
-* **OSRM (Project-OSRM)**
-  * Service: Open Source Routing Machine routing API for driving routes and navigation directions.
-  * Terms of Use: http://project-osrm.org/
-  * Project Repository: https://github.com/Project-OSRM/osrm-backend
-
-* **LocationIQ**
-  * Service: Optional map tiles, forward/reverse geocoding, and routing directions API provider.
-  * Terms of Service: https://locationiq.com/terms
-  * Privacy Policy: https://locationiq.com/privacy
-
-* **Microsoft Azure Maps**
-  * Service: Azure Maps Web SDK v3 (`atlas.microsoft.com`), address search/reverse geocoding API, and route directions API when Microsoft Azure Maps is selected.
-  * Terms of Service: https://azure.microsoft.com/en-us/support/legal/
-  * Privacy Policy: https://privacy.microsoft.com/en-us/privacystatement
-
-* **Stadia Maps**
-  * Service: Map raster tile CDN (`tiles.stadiamaps.com`) when Stadia Maps is configured as the map engine.
-  * Terms of Service: https://stadiamaps.com/terms-of-service/
-  * Privacy Policy: https://stadiamaps.com/privacy/
-
-* **MapTiler**
-  * Service: Map raster tile CDN (`api.maptiler.com`) when MapTiler is configured as the map engine.
-  * Terms of Service: https://www.maptiler.com/terms/
-  * Privacy Policy: https://www.maptiler.com/privacy-policy/
-
-* **Fallback Routing & Tile CDNs (Optional / Automatic Fallback)**
-  * Service: Community OpenStreetMap routing (`routing.openstreetmap.de`), fallback raster tiles (**CARTO**, **ESRI World Street Map**, **OSM France HOT**), or administrator-configured Custom Tile Server (XYZ / OGC WMS) and custom OSRM endpoints.
-  * Terms & Privacy: Respective provider policies apply when fallback or custom endpoints are enabled by the site administrator.
-
-* **Appsero Telemetry SDK (Optional, User Opt-In Only)**
-  * Service: Collects diagnostic telemetry **only when an administrator explicitly opts in** via the admin notice; zero data is collected by default without consent.
-  * Privacy Policy: https://appsero.com/privacy-policy/
+* **Google Maps Platform** — Maps, Places autocomplete & Directions ([Terms](https://cloud.google.com/maps-platform/terms) | [Privacy](https://policies.google.com/privacy))
+* **OpenStreetMap** — Free default map tiles & map data ([Terms](https://wiki.osmfoundation.org/wiki/Terms_of_Use) | [Privacy](https://wiki.osmfoundation.org/wiki/Privacy_Policy))
+* **Nominatim (OSM Foundation)** — Server-cached forward/reverse address geocoding ([Usage Policy](https://operations.osmfoundation.org/policies/nominatim/) | [Privacy](https://wiki.osmfoundation.org/wiki/Privacy_Policy))
+* **OpenRouteService** — Optional driving, cycling & walking routing ([Terms](https://openrouteservice.org/terms-of-service/) | [Privacy](https://heigit.org/privacy-policy/))
+* **OSRM (Project-OSRM)** — Free routing engine for turn-by-turn directions ([Website](http://project-osrm.org/) | [Source](https://github.com/Project-OSRM/osrm-backend))
+* **LocationIQ** — Optional tiles, geocoding & routing API ([Terms](https://locationiq.com/terms) | [Privacy](https://locationiq.com/privacy))
+* **Microsoft Azure Maps** — Optional Web SDK v3 maps, search & routing ([Terms](https://azure.microsoft.com/en-us/support/legal/) | [Privacy](https://privacy.microsoft.com/en-us/privacystatement))
+* **Stadia Maps** — Optional raster map tile CDN ([Terms](https://stadiamaps.com/terms-of-service/) | [Privacy](https://stadiamaps.com/privacy/))
+* **MapTiler** — Optional raster map tile CDN ([Terms](https://www.maptiler.com/terms/) | [Privacy](https://www.maptiler.com/privacy-policy/))
+* **Fallback Routing, Fallback Tiles & Custom Servers** — Community OSM routing (`routing.openstreetmap.de`), fallback tiles (CARTO, ESRI World Street Map, OSM France HOT), or admin-configured Custom XYZ/WMS/OSRM endpoints (governed by each provider's policies).
+* **Appsero Telemetry SDK (Opt-In Only)** — Optional diagnostic telemetry sent only if an administrator explicitly opts in ([Privacy](https://appsero.com/privacy-policy/)).
 
 == Upgrade Notice ==
 
+= 2.1.1 =
+Adds official WordPress.org Live Preview (Playground Blueprint), a cleaner plugin list name in WP Admin, and an updated readme with per-feature live demo links.
+
 = 2.1.0 =
 Introduces Multi-Map Engine support (OpenStreetMap/Leaflet, Azure Maps, Stadia Maps, MapTiler, LocationIQ, Custom Tile Servers). Existing 2.0.1 Google Maps sites preserve full compatibility.
-
 
 == Screenshots ==
 
@@ -218,6 +194,10 @@ Introduces Multi-Map Engine support (OpenStreetMap/Leaflet, Azure Maps, Stadia M
 
 == Changelog ==
 
+= 2.1.1 =
+* **Feature:** Added official WordPress.org Live Preview Blueprint (WordPress Playground) with a keyless OpenStreetMap & Leaflet live demo page.
+* **Improvement:** Shortened WP Admin Plugins list name to Easy Map Builder (Formerly WP Google Map) while preserving full multi-engine search visibility in readme.txt.
+* **Improvement:** Refined readme.txt tags, per-feature live demo links, use cases, translations list, FAQs, and standardized External Services disclosures.
 
 = 2.1.0 =
 * **Feature:** Introduced Multi-Map Engine support — choose between Google Maps, OpenStreetMap / Leaflet (keyless, no API key required), Microsoft Azure Maps, Stadia Maps, MapTiler, LocationIQ, and Custom Tile Servers (XYZ & OGC WMS).
@@ -243,9 +223,11 @@ Introduces Multi-Map Engine support (OpenStreetMap/Leaflet, Azure Maps, Stadia M
 * **Feature:** Automatic conversion of raw YouTube URLs (watch links, youtu.be, and iframe embeds) into responsive thumbnail cards with play overlay.
 * **Feature:** Built-in responsive modal player opening outside Maps InfoWindow sandbox for seamless video playback.
 * **Compatibility:** Theme-isolated styling for video preview cards and modal overlay across all WordPress themes.
+
 = 1.9.7 =
 * Clone Map including Markers and related settings
 * Clone Marker including related settings
+
 = 1.9.6 =
 * **Quick Fix** Classic widget shortcode preview issue fixed.
 

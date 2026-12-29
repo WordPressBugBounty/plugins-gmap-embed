@@ -1,15 +1,15 @@
 <?php
 /*
-  Plugin Name: Easy Map Builder – OpenStreetMap, Google Maps, Leaflet, Azure, Stadia, MapTiler & Store Locator (Formerly WP Google Map)
+  Plugin Name: Easy Map Builder (Formerly WP Google Map)
   Plugin URI: https://www.wpgooglemap.com?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=branding&utm_content=plugin-uri
-  Description: No-API-key OpenStreetMap & Leaflet maps, plus Google, Azure, Stadia, MapTiler, LocationIQ, WMS, store locator, directions & marker listings.
+  Description: Build free OpenStreetMap & Leaflet maps with no API key, or use Google Maps, Azure, Stadia, MapTiler, LocationIQ, store locator & directions.
   Author: Easy Map Builder
   Text Domain: gmap-embed
   Domain Path: /languages
   Author URI: https://www.wpgooglemap.com?utm_source=gmap-embed&utm_medium=wordpress-plugin&utm_campaign=branding&utm_content=author-uri
-  Requires at least: 5.0.0
+  Requires at least: 5.0
   Requires PHP: 7.2
-  Version: 2.1.0
+  Version: 2.1.1
   License: GPLv2 or later
   License URI: http://www.gnu.org/licenses/gpl-2.0.html
  */
@@ -20,8 +20,8 @@ if (!defined('ABSPATH')) {
 	exit;
 }
 
-define('WGM_PLUGIN_VERSION', '2.1.0');
-define('WGM_PLUGIN_DEV_VERSION', '20261218');
+define('WGM_PLUGIN_VERSION', '2.1.1');
+define('WGM_PLUGIN_DEV_VERSION', '20261230');
 define('WGM_PLUGIN_PATH', trailingslashit(plugin_dir_path(__FILE__)));
 define('WGM_PLUGIN_URL', trailingslashit(plugins_url('/', __FILE__)));
 define('WGM_ICONS_DIR', WGM_PLUGIN_PATH . 'admin/assets/images/markers/icons/');
